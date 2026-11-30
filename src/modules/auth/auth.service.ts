@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ZodError } from 'zod';
 import { OutboxConstants } from '../../common/constants/outbox.constants.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
 import { SessionsService } from '../sessions/sessions.service.js';
@@ -28,7 +27,7 @@ export class AuthService {
     const sessionRes = await this?.sessionsService?.createOtpV1({
       session: {
         email,
-        scope: 'EMAIL_REGISTRATION_VERIFY',
+        extraScope: 'EMAIL_REGISTRATION_VERIFY',
       },
       outbox: {
         topic: OutboxConstants?.auth?.emailRegistrationRequest,
@@ -54,11 +53,11 @@ export class AuthService {
     });
 
     // verify otp
-    const sessionResA = await this?.sessionsService?.verifyOtp({
+    await this?.sessionsService?.verifyOtp({
       jwtPayload: body?.jwtPayload,
       session: {
         extraCode,
-        scope: 'EMAIL_REGISTRATION_VERIFY',
+        extraScope: 'EMAIL_REGISTRATION_VERIFY',
       },
     });
 
@@ -66,7 +65,7 @@ export class AuthService {
     const sessionResB = await this?.sessionsService?.createSession({
       session: {
         email,
-        scope: 'EMAIL_REGISTRATION_CREATE',
+        extraScope: 'EMAIL_REGISTRATION_CREATE',
       },
     });
 
@@ -88,10 +87,10 @@ export class AuthService {
     await this?.usersService?.usernameMustBeUnique({ user: { username } });
 
     // verify session
-    const sessionResA = await this?.sessionsService?.verifySession({
+    await this?.sessionsService?.verifySession({
       jwtPayload: body?.jwtPayload,
       session: {
-        scope: 'EMAIL_REGISTRATION_CREATE',
+        extraScope: 'EMAIL_REGISTRATION_CREATE',
       },
     });
 
@@ -120,7 +119,7 @@ export class AuthService {
       session: {
         userId: userRes?.user?.id,
         email,
-        scope: 'USER_LOGIN',
+        extraScope: 'USER_LOGIN',
         extraExpiryDays: 7,
       },
     });
@@ -147,53 +146,16 @@ export class AuthService {
   async emailPasswordLogin(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { email, password } = body?.user ?? {};
+    const { email } = body?.user ?? {};
 
-    const userRes = await this?.usersService?.findUser({
-      user: {
-        findFirst: {
-          where: {
-            email,
-          },
-          columns: {
-            email: true,
-            password: true,
-            name: true,
-            username: true,
-          },
-        },
-      },
-    });
-    if (!userRes?.user) {
-      throw new ZodError([
-        {
-          code: 'custom',
-          path: ['email'],
-          message: 'Email needs to be registered.',
-        },
-      ]);
-    }
-
-    const compare = await this?.usersService?.comparePasswords(
-      password,
-      userRes?.user?.password,
-    );
-    if (!compare) {
-      throw new ZodError([
-        {
-          code: 'custom',
-          path: ['email'],
-          message: 'Credentials are incorrect.',
-        },
-      ]);
-    }
+    const userRes = await this?.usersService?.checkEmailPassword(body);
 
     // create session
     const sessionResB = await this?.sessionsService?.createSession({
       session: {
         userId: userRes?.user?.id,
         email,
-        scope: 'USER_LOGIN',
+        extraScope: 'USER_LOGIN',
         extraExpiryDays: 7,
       },
     });
@@ -202,5 +164,22 @@ export class AuthService {
       user: this?.usersService?.userDto(userRes?.user),
       session: this?.sessionsService?.sessionDto(sessionResB?.session),
     };
+  }
+
+  async logout(body?: ApiResponseBodyType): Promise<void> {
+    const { sessionId } = body?.jwtPayload ?? {};
+
+    await this?.sessionsService?.verifySession({
+      jwtPayload: body?.jwtPayload,
+      session: {
+        extraScope: 'USER_LOGIN',
+      },
+    });
+
+    await this?.sessionsService?.consumeSession({
+      session: {
+        id: sessionId,
+      },
+    });
   }
 }

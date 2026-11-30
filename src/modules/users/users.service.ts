@@ -2,13 +2,13 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Outbox } from '@nestjs/outbox';
+import { eq } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   usersTable,
   type DatabaseType,
 } from '../../common/databases/drizzle.database.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
-import { Nullable } from '../../common/types/api-response.type.js';
 
 @Injectable()
 export class UsersService {
@@ -126,46 +126,92 @@ export class UsersService {
     };
   }
 
-  async findUser(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
-    const { findFirst } = body?.user ?? {};
-    // const {where} = body?.user?.findFirst ?? {}
+  async checkEmailPassword(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, password } = body?.user ?? {};
 
-    const user = await this?.db?.query?.usersTable?.findFirst({
-      where: findFirst?.where
-        ? {
-            // email,
-            ...(findFirst?.where?.email && { email: findFirst?.where?.email }),
-          }
-        : undefined,
+    if (!email || !password) {
+      throw new BadRequestException('email, password is required.');
+    }
 
-      columns: findFirst?.columns
-        ? {
-            // id: true,
-            ...(findFirst?.columns?.email && {
-              email: findFirst?.columns?.email,
-            }),
-            ...(findFirst?.columns?.password && {
-              password: findFirst?.columns?.password,
-            }),
-            ...(findFirst?.columns?.name && {
-              name: findFirst?.columns?.name,
-            }),
-            ...(findFirst?.columns?.username && {
-              username: findFirst?.columns?.username,
-            }),
-          }
-        : undefined,
+    const userExist = await this?.db?.query?.usersTable?.findFirst({
+      where: {
+        email,
+      },
+      columns: {
+        password: true,
+        id: true,
+      },
     });
+    if (!userExist) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: 'Email is invalid.',
+        },
+      ]);
+    }
+
+    // exist user
+    const compare = await this?.passwordHasher?.verify(
+      password,
+      userExist?.password,
+    );
+    if (!compare) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: 'Credentials are incorrect.',
+        },
+      ]);
+    }
+
+    if (this?.passwordHasher?.needsRehash(userExist?.password ?? '')) {
+      await this?.db
+        ?.update(usersTable)
+        ?.set({
+          password: await this?.passwordHasher?.hash(password),
+        })
+        ?.where(eq(usersTable?.id, userExist?.id));
+    }
 
     return {
-      user,
+      user: userExist,
     };
   }
-
-  async comparePasswords(
-    password?: Nullable<string>,
-    hashed?: Nullable<string>,
-  ): Promise<boolean> {
-    return await this?.passwordHasher?.verify(password ?? 'A', hashed ?? 'B');
-  }
 }
+
+// async find(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
+//   const { whereAnd, columns } = body?.user ?? {};
+
+//   const users = await this?.db
+//     ?.select(
+//       columns
+//         ? {
+//             ...(columns?.id && { id: usersTable?.id }),
+//             ...(columns?.email && { email: usersTable?.email }),
+//             ...(columns?.name && { name: usersTable?.name }),
+//             ...(columns?.username && { username: usersTable?.username }),
+//             ...(columns?.password && { password: usersTable?.password }),
+//           }
+//         : {},
+//     )
+//     ?.from(usersTable)
+//     ?.where(
+//       whereAnd
+//         ? and(
+//             whereAnd?.id ? eq(usersTable?.id, whereAnd?.id) : undefined,
+//             whereAnd?.email
+//               ? eq(usersTable?.email, whereAnd?.email)
+//               : undefined,
+//           )
+//         : undefined,
+//     );
+
+//   return {
+//     users,
+//   };
+// }

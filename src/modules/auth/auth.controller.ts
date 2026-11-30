@@ -83,4 +83,12 @@ export class AuthController {
       user: body,
     });
   }
+
+  @Auth('USER_LOGIN')
+  @Post('logout')
+  logout(@JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload']) {
+    return this?.authService?.logout({
+      jwtPayload,
+    });
+  }
 }

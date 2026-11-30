@@ -3,7 +3,9 @@ import { Nullable } from './api-response.type.js';
 
 export type ApiResponseBodyType = {
   user?: UserExtendedType;
+  users?: UserExtendedType[];
   session?: SessionExtendedType;
+  sessions?: SessionExtendedType[];
   jwtPayload?: JwtPayloadType;
   outbox?: OutboxType;
 };
@@ -22,12 +24,17 @@ type JwtPayloadType = {
 export type SessionScopeType =
   'USER_LOGIN' | 'EMAIL_REGISTRATION_VERIFY' | 'EMAIL_REGISTRATION_CREATE';
 
-type SessionExtendedType = Partial<SessionType> & {
-  scope?: SessionScopeType;
+type SessionTypeV1 = Partial<SessionType> & {};
+
+type SessionExtendedType = Partial<SessionTypeV1> & {
+  extraScope?: SessionScopeType;
   extraExpiryMinutes?: number;
   extraExpiryDays?: number;
   extraCode?: string;
   extraAccessToken?: string;
+  // columns?: Partial<Record<keyof SessionTypeV1, boolean>>;
+  // whereAnd?: Partial<SessionTypeV1>;
+  // update?: Partial<SessionTypeV1>;
 };
 
 type OutboxType = {
@@ -35,18 +42,6 @@ type OutboxType = {
 };
 
 type UserExtendedType = Partial<UserType> & {
-  findFirst?: {
-    where?: {
-      email?: string;
-    };
-    columns?: {
-      email?: boolean;
-      password?: boolean;
-      username?: boolean;
-      name?: boolean;
-    };
-  };
-  // extraSelect?: {
-  //   id?: boolean;
-  // };
+  // columns?: Partial<Record<keyof UserType, boolean>>;
+  // whereAnd?: Partial<UserType>;
 };

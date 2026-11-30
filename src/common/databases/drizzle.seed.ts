@@ -1,4 +1,7 @@
 import 'dotenv/config';
+// import { eq } from 'drizzle-orm';
+// import { drizzle } from 'drizzle-orm/node-postgres';
+// import { DatabaseType, sessionsTable, usersTable } from './drizzle.database.js';
 
 async function main() {
   // const db = drizzle(process.env.DATABASE_NEON_URL!) as DatabaseType;

@@ -22,6 +22,7 @@ import {
   DatabaseType,
   relations,
 } from './common/databases/drizzle.database.js';
+import { waitForDatabase } from './common/databases/drizzle.lib.js';
 import { JwtStrategy } from './common/strategies/jwt.strategy.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 
@@ -131,14 +132,16 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     {
       provide: PostgresOutboxStore,
       inject: [getDrizzleToken(), OutboxStorage],
-      useFactory: (db: DatabaseType, outboxStorage: OutboxStorage) =>
-        new PostgresOutboxStore(
+      useFactory: async (db: DatabaseType, outboxStorage: OutboxStorage) => {
+        await waitForDatabase(db);
+        return new PostgresOutboxStore(
           {
             executor: fromDrizzle(db),
             // migrate: false,
           },
           outboxStorage,
-        ),
+        );
+      },
     },
 
     // Passport Strategy
