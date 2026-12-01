@@ -3,12 +3,14 @@ import { Auth } from '../../common/decorators/auth.decorator.js';
 import { JwtUser } from '../../common/decorators/user.decorator.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
 import {
-  type CreateUserV1Dto,
-  createUserV1Schema,
+  type CreateUserWithEmailDto,
+  createUserWithEmailSchema,
   type EmailPasswordDto,
   emailPasswordSchema,
   type RequestOtpDto,
   requestOtpSchema,
+  type UpdatePasswordWithEmailDto,
+  updatePasswordWithEmailSchema,
   type VerifyOtpDto,
   verifyOtpSchema,
 } from './auth.dto.js';
@@ -53,9 +55,9 @@ export class AuthController {
   @Post('email-registration/create-user')
   emailRegistrationCreateUser(
     @Body({
-      schema: createUserV1Schema,
+      schema: createUserWithEmailSchema,
     })
-    body: CreateUserV1Dto,
+    body: CreateUserWithEmailDto,
     @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
   ) {
     return this?.authService?.emailRegistrationCreateUser({
@@ -107,7 +109,53 @@ export class AuthController {
     });
   }
 
-  @Auth('USER_LOGIN')
+  @Post('forgot-password/request-otp')
+  forgotPasswordRequestOtp(
+    @Body({
+      schema: requestOtpSchema,
+    })
+    body: RequestOtpDto,
+  ) {
+    return this?.authService?.forgotPasswordRequestOtp({
+      user: {
+        email: body?.email,
+      },
+    });
+  }
+
+  @Auth('FORGOT_PASSWORD_VERIFY')
+  @Post('forgot-password/verify-otp')
+  forgotPasswordVerifyOtp(
+    @Body({
+      schema: verifyOtpSchema,
+    })
+    body: VerifyOtpDto,
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.forgotPasswordVerifyOtp({
+      jwtPayload,
+      session: {
+        extraCode: body?.code,
+      },
+    });
+  }
+
+  @Auth('FORGOT_PASSWORD_UPDATE')
+  @Post('forgot-password/update-password')
+  forgotPasswordUpdatePassword(
+    @Body({
+      schema: updatePasswordWithEmailSchema,
+    })
+    body: UpdatePasswordWithEmailDto,
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.forgotPasswordUpdatePassword({
+      user: body,
+      jwtPayload,
+    });
+  }
+
+  @Auth()
   @Post('current-user/me')
   currentUser(@JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload']) {
     return this?.authService?.currentUser({
@@ -115,7 +163,7 @@ export class AuthController {
     });
   }
 
-  @Auth('USER_LOGIN')
+  @Auth()
   @Post('logout')
   logout(@JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload']) {
     return this?.authService?.logout({

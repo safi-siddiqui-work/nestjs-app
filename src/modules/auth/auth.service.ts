@@ -231,6 +231,119 @@ export class AuthService {
     };
   }
 
+  async forgotPasswordRequestOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email } = body?.user ?? {};
+
+    // valid user
+    const userRes = await this?.usersService?.emailMustExist({
+      user: {
+        email,
+      },
+    });
+
+    // send otp
+    const sessionRes = await this?.sessionsService?.createOtp({
+      session: {
+        email,
+        extraScope: 'FORGOT_PASSWORD_VERIFY',
+        userId: userRes?.user?.id,
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.forgotPasswordRequest,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionRes?.session),
+    };
+  }
+
+  async forgotPasswordVerifyOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, scope, sessionId, userId } = body?.jwtPayload ?? {};
+    const { extraCode } = body?.session ?? {};
+
+    // user exists
+    await this?.usersService?.emailMustExist({
+      user: {
+        email,
+      },
+    });
+
+    // verify otp
+    await this?.sessionsService?.verifyOtp({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        extraCode,
+        extraScope: 'FORGOT_PASSWORD_VERIFY',
+        userId,
+      },
+    });
+
+    // create session
+    const sessionResB = await this?.sessionsService?.createSession({
+      session: {
+        email,
+        extraScope: 'FORGOT_PASSWORD_UPDATE',
+        userId,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionResB?.session),
+    };
+  }
+
+  async forgotPasswordUpdatePassword(
+    body?: ApiResponseBodyType,
+  ): Promise<void> {
+    const { email, scope, sessionId, userId, token } = body?.jwtPayload ?? {};
+    const { password } = body?.user ?? {};
+
+    // user exists
+    await this?.usersService?.emailMustExist({
+      user: {
+        email,
+      },
+    });
+
+    // verify otp
+    await this?.sessionsService?.verifySession({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        extraScope: 'FORGOT_PASSWORD_UPDATE',
+        userId,
+        token,
+      },
+    });
+
+    // update password
+    await this?.usersService?.updatePasswordWithEmail({
+      user: {
+        email,
+        password,
+        ...(userId && { id: userId }),
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.forgotPasswordUpdate,
+      },
+    });
+
+    // consume session
+    await this?.sessionsService?.consumeSession({
+      session: {
+        id: sessionId,
+      },
+    });
+  }
+
   async currentUser(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
     const { email, expiresAt } = body?.jwtPayload ?? {};
 

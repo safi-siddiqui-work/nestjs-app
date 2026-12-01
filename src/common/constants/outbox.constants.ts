@@ -3,5 +3,7 @@ export const OutboxConstants = {
     emailRegistrationRequest: 'emailRegistrationRequest',
     emailRegistrationCreate: 'emailRegistrationCreate',
     emailPasswordlessLoginRequest: 'emailPasswordlessLoginRequest',
+    forgotPasswordRequest: 'forgotPasswordRequest',
+    forgotPasswordUpdate: 'forgotPasswordUpdate',
   },
 };

@@ -8,6 +8,8 @@ import {
   EmailPasswordlessLoginRequestOtpMail,
   EmailRegistrationCreateUserMail,
   EmailRegistrationRequestOtpMail,
+  ForgotPasswordRequestOtpMail,
+  ForgotPasswordUpdatePasswordMail,
 } from './auth.mail.js';
 
 @Injectable()
@@ -51,7 +53,7 @@ export class AuthHandler {
     payload: ApiResponseBodyType,
     context: OutboxHandlerContext,
   ) {
-    const mail = await this?.mailerCustomService?.outboxSend({
+    await this?.mailerCustomService?.outboxSend({
       mailable: EmailRegistrationCreateUserMail,
       toAddress: payload?.user?.email,
       context,
@@ -83,6 +85,48 @@ export class AuthHandler {
         id: payload?.session?.id,
         mailId: mail?.providerMessageId,
       },
+    });
+  }
+
+  @OnOutboxMessage(OutboxConstants?.auth?.forgotPasswordRequest, {
+    consumer: `${OutboxConstants?.auth?.forgotPasswordRequest}-consumer`,
+  })
+  async forgotPasswordRequest(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    // Check pending session before mail
+    await this?.sessionsService?.checkOtpBeforeOutboxMail({
+      session: payload?.session,
+    });
+
+    const mail = await this?.mailerCustomService?.outboxSend({
+      mailable: ForgotPasswordRequestOtpMail,
+      toAddress: payload?.session?.email,
+      context,
+      payload,
+    });
+
+    await this?.sessionsService?.updateOtpAfterOutboxMail({
+      session: {
+        id: payload?.session?.id,
+        mailId: mail?.providerMessageId,
+      },
+    });
+  }
+
+  @OnOutboxMessage(OutboxConstants?.auth?.forgotPasswordUpdate, {
+    consumer: `${OutboxConstants?.auth?.forgotPasswordUpdate}-consumer`,
+  })
+  async forgotPasswordUpdate(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    await this?.mailerCustomService?.outboxSend({
+      mailable: ForgotPasswordUpdatePasswordMail,
+      toAddress: payload?.user?.email,
+      context,
+      payload,
     });
   }
 }

@@ -38,7 +38,7 @@ content-type: application/json
 
 {
     "email": "{{email}}",
-    "password": "{{password}}"
+    "password": "{{password}}a"
 }
 
 ### email-passwordless-login/request-otp
@@ -67,3 +67,31 @@ Authorization: Bearer {{bearerToken}}
 POST {{baseUrl}}/auth/logout
 content-type: application/json
 Authorization: Bearer {{bearerToken}}
+
+
+### forgot-password/request-otp
+POST {{baseUrl}}/auth/forgot-password/request-otp
+content-type: application/json
+
+{
+    "email": "{{email}}"
+}
+
+### forgot-password/verify-otp
+POST {{baseUrl}}/auth/forgot-password/verify-otp
+content-type: application/json
+Authorization: Bearer {{bearerToken}}
+
+{
+    "code": "79386470"
+}
+
+### forgot-password/update-password
+POST {{baseUrl}}/auth/forgot-password/update-password
+content-type: application/json
+Authorization: Bearer {{bearerToken}}
+
+{
+    "password": "{{password}}",
+    "confirmPassword": "{{password}}"
+}

@@ -21,6 +21,10 @@ export class AuthCustomGuard implements CanActivate {
       context?.getHandler(),
     );
 
+    if (!scope) {
+      return true;
+    }
+
     if (payload?.scope === scope) {
       return true;
     }

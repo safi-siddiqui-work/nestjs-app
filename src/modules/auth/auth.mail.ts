@@ -29,8 +29,30 @@ export class EmailRegistrationCreateUserMail implements Mailable<ApiResponseBody
 export class EmailPasswordlessLoginRequestOtpMail implements Mailable<ApiResponseBodyType> {
   render(payload: ApiResponseBodyType) {
     return {
-      subject: 'Email Passwordless Login',
+      subject: 'Passwordless Login',
       template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.emailPasswordlessLogin?.folder}/${MailConstants?.auth?.emailPasswordlessLogin?.requestOtp}`,
+      context: payload,
+    };
+  }
+}
+
+@Injectable()
+export class ForgotPasswordRequestOtpMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: 'Forgot Password',
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.forgotPassword?.folder}/${MailConstants?.auth?.forgotPassword?.requestOtp}`,
+      context: payload,
+    };
+  }
+}
+
+@Injectable()
+export class ForgotPasswordUpdatePasswordMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: 'Password Updated',
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.forgotPassword?.folder}/${MailConstants?.auth?.forgotPassword?.updatePassword}`,
       context: payload,
     };
   }

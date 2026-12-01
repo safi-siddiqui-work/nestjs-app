@@ -2,7 +2,7 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Outbox } from '@nestjs/outbox';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   usersTable,
@@ -202,6 +202,65 @@ export class UsersService {
         })
         ?.where(eq(usersTable?.id, userExist?.id));
     }
+
+    return {
+      user: userExist,
+    };
+  }
+
+  async updatePasswordWithEmail(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, password, id } = body?.user ?? {};
+    const { topic } = body?.outbox ?? {};
+
+    if (!email || !password || !id || !topic) {
+      throw new BadRequestException('email, password, id, topic is required.');
+    }
+
+    const userExist = await this?.db?.query?.usersTable?.findFirst({
+      where: {
+        id,
+        email,
+      },
+      columns: {
+        password: true,
+        name: true,
+      },
+    });
+    if (!userExist) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: 'Email is invalid.',
+        },
+      ]);
+    }
+
+    // outbox mail
+    await this?.db?.transaction(async (tx) => {
+      await tx
+        ?.update(usersTable)
+        ?.set({
+          password: await this?.passwordHasher?.hash(password),
+        })
+        ?.where(and(eq(usersTable?.id, id), eq(usersTable?.email, email)));
+
+      await this?.outbox?.add(tx, [
+        {
+          topic,
+          payload: {
+            user: {
+              email,
+              name: userExist?.name,
+            },
+          } satisfies ApiResponseBodyType,
+        },
+      ]);
+    });
+
+    this?.outbox?.notify();
 
     return {
       user: userExist,

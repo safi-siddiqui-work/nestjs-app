@@ -12,13 +12,13 @@ export const verifyOtpSchema = z?.object({
 
 export type VerifyOtpDto = z.infer<typeof verifyOtpSchema>;
 
-export const createUserV1Schema = z?.object({
+export const createUserWithEmailSchema = z?.object({
   name: z.string().min(3).max(250),
   username: z.string().min(3).max(250),
   password: z.string().min(8).max(250),
 });
 
-export type CreateUserV1Dto = z.infer<typeof createUserV1Schema>;
+export type CreateUserWithEmailDto = z.infer<typeof createUserWithEmailSchema>;
 
 export const emailPasswordSchema = z?.object({
   email: z.email(),
@@ -26,3 +26,16 @@ export const emailPasswordSchema = z?.object({
 });
 
 export type EmailPasswordDto = z.infer<typeof emailPasswordSchema>;
+
+export const updatePasswordWithEmailSchema = z
+  ?.object({
+    password: z.string().min(3).max(250),
+    confirmPassword: z.string().min(8).max(250),
+  })
+  ?.refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+  });
+
+export type UpdatePasswordWithEmailDto = z.infer<
+  typeof updatePasswordWithEmailSchema
+>;

@@ -10,5 +10,10 @@ export const MailConstants = {
       folder: 'email-passwordless-login',
       requestOtp: 'request-otp',
     },
+    forgotPassword: {
+      folder: 'forgot-password',
+      requestOtp: 'request-otp',
+      updatePassword: 'update-password',
+    },
   },
 };
