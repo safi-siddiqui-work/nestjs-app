@@ -33,11 +33,12 @@ export class SessionsService {
     };
   }
 
-  async createOtpV1(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
-    // v1 - creates otp, sends otp, returns access token - for guests
+  async createOtp(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
+    // creates otp, sends otp, returns access token
 
     const { topic } = body?.outbox ?? {};
-    const { email, extraScope, extraExpiryMinutes } = body?.session ?? {};
+    const { email, extraScope, extraExpiryMinutes, userId } =
+      body?.session ?? {};
 
     if (!email || !extraScope || !topic) {
       throw new BadRequestException('email, extraScope, topic is required.');
@@ -54,6 +55,7 @@ export class SessionsService {
         usedAt: {
           isNull: true,
         },
+        ...(userId && { userId }),
       },
       columns: {
         expiresAt: true,
@@ -85,6 +87,7 @@ export class SessionsService {
           scope: extraScope,
           expiresAt,
           token,
+          userId,
         })
         ?.returning({
           id: sessionsTable?.id,
@@ -99,6 +102,7 @@ export class SessionsService {
               email,
               scope: extraScope,
               extraCode,
+              userId,
             },
           } satisfies ApiResponseBodyType,
         },
@@ -110,10 +114,11 @@ export class SessionsService {
     // token
     const extraAccessToken = this?.jwtCustomService?.signin({
       jwtPayload: {
-        email,
-        expiresAt,
-        scope: extraScope,
         sessionId: sessionB?.at(0)?.id,
+        email,
+        scope: extraScope,
+        expiresAt,
+        userId,
       },
     });
 
@@ -128,7 +133,7 @@ export class SessionsService {
   }
 
   async checkOtpBeforeOutboxMail(body?: ApiResponseBodyType): Promise<void> {
-    const { id, email, scope } = body?.session ?? {};
+    const { id, email, scope, userId } = body?.session ?? {};
 
     if (!id || !email || !scope) {
       throw new BadRequestException('id, email, scope is required.');
@@ -148,6 +153,7 @@ export class SessionsService {
         sentAt: {
           isNull: true,
         },
+        ...(userId && { userId }),
       },
       columns: {
         id: true,
@@ -155,7 +161,7 @@ export class SessionsService {
     });
     if (!sessionA) {
       throw new NonRetryableMessageError(
-        `Sesson-${id} scope-${scope} email-${email} cannot be retried.`,
+        `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
       );
     }
   }
@@ -177,23 +183,26 @@ export class SessionsService {
   }
 
   async verifyOtp(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
-    const { sessionId, scope, email } = body?.jwtPayload ?? {};
-    const { extraCode, extraScope } = body?.session ?? {};
+    const { extraCode, extraScope, email, scope, id, userId } =
+      body?.session ?? {};
 
-    if (!extraCode || !extraScope || !sessionId || !email || !scope) {
+    if (
+      !extraCode ||
+      !extraScope ||
+      !id ||
+      !email ||
+      !scope ||
+      extraScope != scope
+    ) {
       throw new BadRequestException(
-        'extraCode, extraScope, sessionId, email, scope is required.',
+        'extraCode, extraScope, id, email, scope is required. Also extraScope == scope',
       );
-    }
-
-    if (extraScope !== scope) {
-      throw new BadRequestException('scope is invlaid.');
     }
 
     // session valid
     const sessionA = await this?.db?.query?.sessionsTable?.findFirst({
       where: {
-        id: sessionId,
+        id,
         email,
         scope: extraScope,
         expiresAt: {
@@ -208,6 +217,7 @@ export class SessionsService {
         sentAt: {
           isNotNull: true,
         },
+        ...(userId && { userId }),
       },
       columns: {
         token: true,
@@ -235,7 +245,7 @@ export class SessionsService {
         ?.set({
           attampts: (sessionA?.attampts ?? 0) + 1,
         })
-        ?.where(eq(sessionsTable?.id, sessionId));
+        ?.where(eq(sessionsTable?.id, id));
 
       throw new ZodError([
         {
@@ -247,7 +257,7 @@ export class SessionsService {
     }
 
     // consume session
-    const sessionB = await this?.consumeSession({ session: { id: sessionId } });
+    const sessionB = await this?.consumeSession({ session: { id } });
 
     return {
       session: {
@@ -277,23 +287,23 @@ export class SessionsService {
     const session = await this?.db
       ?.insert(sessionsTable)
       ?.values({
-        userId,
         email,
         scope: extraScope,
         expiresAt,
         token: hashed,
+        userId,
       })
       .returning({ id: sessionsTable?.id });
 
     // token
     const extraAccessToken = this?.jwtCustomService?.signin({
       jwtPayload: {
-        userId,
-        email,
-        expiresAt,
-        scope: extraScope,
         sessionId: session?.at(0)?.id,
+        email,
+        scope: extraScope,
+        expiresAt,
         token,
+        userId,
       },
     });
 
@@ -309,23 +319,25 @@ export class SessionsService {
   async verifySession(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { sessionId, scope, email, token } = body?.jwtPayload ?? {};
-    const { extraScope } = body?.session ?? {};
+    const { extraScope, id, email, scope, token } = body?.session ?? {};
 
-    if (!scope || !sessionId || !email || !extraScope || !token) {
+    if (
+      !scope ||
+      !id ||
+      !email ||
+      !extraScope ||
+      !token ||
+      scope != extraScope
+    ) {
       throw new BadRequestException(
-        'scope, sessionId, email, extraScope, token is required.',
+        'scope, id, email, extraScope, token is required. Also scope == extraScope',
       );
-    }
-
-    if (scope !== extraScope) {
-      throw new BadRequestException('scope is invlaid.');
     }
 
     // session valid
     const sessionA = await this?.db?.query?.sessionsTable?.findFirst({
       where: {
-        id: sessionId,
+        id,
         email,
         scope: extraScope,
         expiresAt: {
@@ -349,7 +361,7 @@ export class SessionsService {
       ]);
     }
 
-    // Otp valid
+    // Token valid
     const compare = await this?.passwordHasher?.verify(token, sessionA?.token);
     if (!compare) {
       throw new ZodError([
@@ -363,6 +375,47 @@ export class SessionsService {
 
     return {
       session: sessionA,
+    };
+  }
+
+  async verifySessionWithEmail(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { id, email, scope } = body?.session ?? {};
+
+    if (!scope || !id || !email) {
+      throw new BadRequestException('scope, id, email is required.');
+    }
+
+    // session valid
+    const session = await this?.db?.query?.sessionsTable?.findFirst({
+      where: {
+        id,
+        email,
+        scope,
+        expiresAt: {
+          gt: new Date(),
+        },
+        usedAt: {
+          isNull: true,
+        },
+      },
+      columns: {
+        token: true,
+      },
+    });
+    if (!session) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['name'],
+          message: 'Session is invalid.',
+        },
+      ]);
+    }
+
+    return {
+      session,
     };
   }
 

@@ -18,7 +18,7 @@ content-type: application/json
 Authorization: Bearer {{bearerToken}}
 
 {
-    "code": "95470440"
+    "code": "46379801"
 }
 
 ### email-registration/create-user
@@ -32,11 +32,6 @@ Authorization: Bearer {{bearerToken}}
     "password": "{{password}}"
 }
 
-### current-user/me
-POST {{baseUrl}}/auth/current-user/me
-content-type: application/json
-Authorization: Bearer {{bearerToken}}
-
 ### email-password-login
 POST {{baseUrl}}/auth/email-password-login
 content-type: application/json
@@ -46,8 +41,29 @@ content-type: application/json
     "password": "{{password}}"
 }
 
+### email-passwordless-login/request-otp
+POST {{baseUrl}}/auth/email-passwordless-login/request-otp
+content-type: application/json
+
+{
+    "email": "{{email}}"
+}
+
+### email-passwordless-login/verify-otp
+POST {{baseUrl}}/auth/email-passwordless-login/verify-otp
+content-type: application/json
+Authorization: Bearer {{bearerToken}}
+
+{
+    "code": "05228991"
+}
+
+### current-user/me
+POST {{baseUrl}}/auth/current-user/me
+content-type: application/json
+Authorization: Bearer {{bearerToken}}
+
 ### logout
 POST {{baseUrl}}/auth/logout
 content-type: application/json
 Authorization: Bearer {{bearerToken}}
-

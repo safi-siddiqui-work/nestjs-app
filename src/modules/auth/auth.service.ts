@@ -24,7 +24,7 @@ export class AuthService {
     });
 
     // send otp
-    const sessionRes = await this?.sessionsService?.createOtpV1({
+    const sessionRes = await this?.sessionsService?.createOtp({
       session: {
         email,
         extraScope: 'EMAIL_REGISTRATION_VERIFY',
@@ -42,7 +42,7 @@ export class AuthService {
   async emailRegistrationVerifyOtp(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { email } = body?.jwtPayload ?? {};
+    const { email, scope, sessionId } = body?.jwtPayload ?? {};
     const { extraCode } = body?.session ?? {};
 
     // user unique
@@ -54,8 +54,10 @@ export class AuthService {
 
     // verify otp
     await this?.sessionsService?.verifyOtp({
-      jwtPayload: body?.jwtPayload,
       session: {
+        id: sessionId,
+        email,
+        scope,
         extraCode,
         extraScope: 'EMAIL_REGISTRATION_VERIFY',
       },
@@ -77,7 +79,7 @@ export class AuthService {
   async emailRegistrationCreateUser(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { email, sessionId } = body?.jwtPayload ?? {};
+    const { email, sessionId, scope, token } = body?.jwtPayload ?? {};
     const { name, username, password } = body?.user ?? {};
 
     // user unique
@@ -88,14 +90,17 @@ export class AuthService {
 
     // verify session
     await this?.sessionsService?.verifySession({
-      jwtPayload: body?.jwtPayload,
       session: {
+        id: sessionId,
+        email,
+        scope,
+        token,
         extraScope: 'EMAIL_REGISTRATION_CREATE',
       },
     });
 
     // create user
-    const userRes = await this?.usersService?.createUserV1({
+    const userRes = await this?.usersService?.createUserWithEmailPassword({
       user: {
         email,
         name,
@@ -130,25 +135,17 @@ export class AuthService {
     };
   }
 
-  async currentUser(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
-    const { email, expiresAt } = body?.jwtPayload ?? {};
-
-    return {
-      user: this?.usersService?.userDto({
-        email,
-      }),
-      session: this?.sessionsService?.sessionDto({
-        expiresAt,
-      }),
-    };
-  }
-
   async emailPasswordLogin(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { email } = body?.user ?? {};
+    const { email, password } = body?.user ?? {};
 
-    const userRes = await this?.usersService?.checkEmailPassword(body);
+    const userRes = await this?.usersService?.checkEmailPassword({
+      user: {
+        email,
+        password,
+      },
+    });
 
     // create session
     const sessionResB = await this?.sessionsService?.createSession({
@@ -166,13 +163,95 @@ export class AuthService {
     };
   }
 
-  async logout(body?: ApiResponseBodyType): Promise<void> {
-    const { sessionId } = body?.jwtPayload ?? {};
+  async emailPasswordlessLoginRequestOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email } = body?.user ?? {};
 
-    await this?.sessionsService?.verifySession({
-      jwtPayload: body?.jwtPayload,
+    // valid user
+    const userRes = await this?.usersService?.emailMustExist({
+      user: {
+        email,
+      },
+    });
+
+    // send otp
+    const sessionRes = await this?.sessionsService?.createOtp({
       session: {
+        email,
+        extraScope: 'EMAIL_PASSWORDLESS_LOGIN_VERIFY',
+        userId: userRes?.user?.id,
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.emailPasswordlessLoginRequest,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionRes?.session),
+    };
+  }
+
+  async emailPasswordlessLoginVerifyOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, userId, sessionId, scope } = body?.jwtPayload ?? {};
+    const { extraCode } = body?.session ?? {};
+
+    // user exists
+    await this?.usersService?.emailMustExist({
+      user: {
+        email,
+      },
+    });
+
+    // verify otp
+    await this?.sessionsService?.verifyOtp({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        extraCode,
+        extraScope: 'EMAIL_PASSWORDLESS_LOGIN_VERIFY',
+        userId,
+      },
+    });
+
+    // create session
+    const sessionResB = await this?.sessionsService?.createSession({
+      session: {
+        email,
         extraScope: 'USER_LOGIN',
+        userId,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionResB?.session),
+    };
+  }
+
+  async currentUser(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
+    const { email, expiresAt } = body?.jwtPayload ?? {};
+
+    return {
+      user: this?.usersService?.userDto({
+        email,
+      }),
+      session: this?.sessionsService?.sessionDto({
+        expiresAt,
+      }),
+    };
+  }
+
+  async logout(body?: ApiResponseBodyType): Promise<void> {
+    const { sessionId, scope, email } = body?.jwtPayload ?? {};
+
+    await this?.sessionsService?.verifySessionWithEmail({
+      session: {
+        id: sessionId,
+        scope,
+        email,
       },
     });
 

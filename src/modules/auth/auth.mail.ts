@@ -24,3 +24,14 @@ export class EmailRegistrationCreateUserMail implements Mailable<ApiResponseBody
     };
   }
 }
+
+@Injectable()
+export class EmailPasswordlessLoginRequestOtpMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: 'Email Passwordless Login',
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.emailPasswordlessLogin?.folder}/${MailConstants?.auth?.emailPasswordlessLogin?.requestOtp}`,
+      context: payload,
+    };
+  }
+}

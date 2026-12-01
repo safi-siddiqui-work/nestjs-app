@@ -22,7 +22,10 @@ type JwtPayloadType = {
 };
 
 export type SessionScopeType =
-  'USER_LOGIN' | 'EMAIL_REGISTRATION_VERIFY' | 'EMAIL_REGISTRATION_CREATE';
+  | 'USER_LOGIN'
+  | 'EMAIL_REGISTRATION_VERIFY'
+  | 'EMAIL_REGISTRATION_CREATE'
+  | 'EMAIL_PASSWORDLESS_LOGIN_VERIFY';
 
 type SessionTypeV1 = Partial<SessionType> & {};
 

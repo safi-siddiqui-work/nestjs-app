@@ -35,7 +35,7 @@ export class UsersService {
         email,
       },
       columns: {
-        id: true,
+        email: true,
       },
     });
     if (userExist) {
@@ -49,6 +49,33 @@ export class UsersService {
     }
   }
 
+  async emailMustExist(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email } = body?.user ?? {};
+    const user = await this?.db?.query?.usersTable?.findFirst({
+      where: {
+        email,
+      },
+      columns: {
+        id: true,
+      },
+    });
+    if (!user) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: 'Email does not exist.',
+        },
+      ]);
+    }
+
+    return {
+      user,
+    };
+  }
+
   async usernameMustBeUnique(body?: ApiResponseBodyType) {
     const { username } = body?.user ?? {};
     const userExist = await this?.db?.query?.usersTable?.findFirst({
@@ -56,7 +83,7 @@ export class UsersService {
         username,
       },
       columns: {
-        id: true,
+        username: true,
       },
     });
     if (userExist) {
@@ -70,7 +97,9 @@ export class UsersService {
     }
   }
 
-  async createUserV1(body?: ApiResponseBodyType): Promise<ApiResponseBodyType> {
+  async createUserWithEmailPassword(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
     const { topic } = body?.outbox ?? {};
     const { name, username, password, email } = body?.user ?? {};
 
@@ -117,10 +146,6 @@ export class UsersService {
 
     this?.outbox?.notify();
 
-    // if (this?.passwordHasher?.needsRehash(hashed)) {
-    //   // upgrade old hashed passwords
-    // }
-
     return {
       user: user?.at(0),
     };
@@ -140,8 +165,8 @@ export class UsersService {
         email,
       },
       columns: {
-        password: true,
         id: true,
+        password: true,
       },
     });
     if (!userExist) {

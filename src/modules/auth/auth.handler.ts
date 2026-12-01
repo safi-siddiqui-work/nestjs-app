@@ -5,6 +5,7 @@ import { type ApiResponseBodyType } from '../../common/types/api-response-body.t
 import { MailerCustomService } from '../mailer-custom/mailer-custom.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import {
+  EmailPasswordlessLoginRequestOtpMail,
   EmailRegistrationCreateUserMail,
   EmailRegistrationRequestOtpMail,
 } from './auth.mail.js';
@@ -55,6 +56,33 @@ export class AuthHandler {
       toAddress: payload?.user?.email,
       context,
       payload,
+    });
+  }
+
+  @OnOutboxMessage(OutboxConstants?.auth?.emailPasswordlessLoginRequest, {
+    consumer: `${OutboxConstants?.auth?.emailPasswordlessLoginRequest}-consumer`,
+  })
+  async emailPasswordlessLoginRequest(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    // Check pending session before mail
+    await this?.sessionsService?.checkOtpBeforeOutboxMail({
+      session: payload?.session,
+    });
+
+    const mail = await this?.mailerCustomService?.outboxSend({
+      mailable: EmailPasswordlessLoginRequestOtpMail,
+      toAddress: payload?.session?.email,
+      context,
+      payload,
+    });
+
+    await this?.sessionsService?.updateOtpAfterOutboxMail({
+      session: {
+        id: payload?.session?.id,
+        mailId: mail?.providerMessageId,
+      },
     });
   }
 }

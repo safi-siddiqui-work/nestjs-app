@@ -64,14 +64,6 @@ export class AuthController {
     });
   }
 
-  @Auth('USER_LOGIN')
-  @Post('current-user/me')
-  currentUser(@JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload']) {
-    return this?.authService?.currentUser({
-      jwtPayload,
-    });
-  }
-
   @Post('email-password-login')
   emailPasswordLogin(
     @Body({
@@ -81,6 +73,45 @@ export class AuthController {
   ) {
     return this?.authService?.emailPasswordLogin({
       user: body,
+    });
+  }
+
+  @Post('email-passwordless-login/request-otp')
+  emailPasswordlessLoginRequestOtp(
+    @Body({
+      schema: requestOtpSchema,
+    })
+    body: RequestOtpDto,
+  ) {
+    return this?.authService?.emailPasswordlessLoginRequestOtp({
+      user: {
+        email: body?.email,
+      },
+    });
+  }
+
+  @Auth('EMAIL_PASSWORDLESS_LOGIN_VERIFY')
+  @Post('email-passwordless-login/verify-otp')
+  emailPasswordlessLoginVerifyOtp(
+    @Body({
+      schema: verifyOtpSchema,
+    })
+    body: VerifyOtpDto,
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.emailPasswordlessLoginVerifyOtp({
+      jwtPayload,
+      session: {
+        extraCode: body?.code,
+      },
+    });
+  }
+
+  @Auth('USER_LOGIN')
+  @Post('current-user/me')
+  currentUser(@JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload']) {
+    return this?.authService?.currentUser({
+      jwtPayload,
     });
   }
 

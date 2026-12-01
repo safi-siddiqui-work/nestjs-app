@@ -6,5 +6,9 @@ export const MailConstants = {
       requestOtp: 'request-otp',
       createUser: 'create-user',
     },
+    emailPasswordlessLogin: {
+      folder: 'email-passwordless-login',
+      requestOtp: 'request-otp',
+    },
   },
 };
