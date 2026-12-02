@@ -35,3 +35,13 @@
   pnpm add @nestjs/passport passport @nestjs/jwt passport-jwt
   pnpm add -D @types/passport-jwt
   pnpm add @nestjs/throttler
+
+### Errors
+
+- Error 1
+Error [ERR_REQUIRE_ESM]: require() of ES Module @nestjs/common/index.js from @nestjs/throttler/dist/throttler.decorator.js not supported.
+
+Fix - Vercel has a specific configuration for this situation: it disables experimental require() support for ES modules by default. Vercel officially documents that you can enable it with: 
+```bash
+NODE_OPTIONS=--experimental-require-module
+```
