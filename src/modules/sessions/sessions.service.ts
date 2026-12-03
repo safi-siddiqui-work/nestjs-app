@@ -121,6 +121,7 @@ export class SessionsService {
     if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
       console.log('RAN ONCE');
       const res = await this?.outboxRelay?.runOnce();
+      console.log('STATS');
       const stats = await this?.outboxRelay?.stats();
       console.log({ res, stats });
     }
