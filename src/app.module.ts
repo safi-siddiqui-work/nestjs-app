@@ -104,6 +104,23 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
             : [],
         });
 
+        const paths = [
+          '/var/task/src/mail/templates',
+          '/var/task/dist/mail/templates',
+          '/var/task/mail/templates',
+          '/var/task/dist/src/mail/templates',
+        ];
+
+        console.log(
+          'TEMPLATE PATH CHECK:',
+          paths.map((path) => ({
+            path,
+            exists: existsSync(path),
+          })),
+        );
+
+        console.log('VAR TASK CONTENTS:', readdirSync('/var/task'));
+
         return {
           transport: new ResendTransport({
             apiKey: configService?.getOrThrow('RESEND_API_KEY'),
