@@ -82,9 +82,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       inject: [ConfigService],
       useFactory: (configService: ConfigService<AppConfigType>) => {
         const path1 = join(import.meta.dirname, 'mail/templates');
-        const path2 = join(__dirname, 'mail/templates');
+        // const path2 = join(__dirname, 'mail/templates');
 
-        console.log({ path1, path2, __dirname, dirname: import.meta.dirname });
+        console.log({ path1, dirname: import.meta.dirname });
 
         return {
           transport: new ResendTransport({
