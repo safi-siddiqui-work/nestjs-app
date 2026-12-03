@@ -116,9 +116,13 @@ export class SessionsService {
       ]);
     });
 
+    console.log('NOTIFY');
     this?.outbox?.notify();
     if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
-      this?.outboxRelay?.runOnce();
+      console.log('RAN ONCE');
+      const res = await this?.outboxRelay?.runOnce();
+      const stats = await this?.outboxRelay?.stats();
+      console.log({ res, stats });
     }
 
     // token
