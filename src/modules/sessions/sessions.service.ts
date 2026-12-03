@@ -139,9 +139,9 @@ export class SessionsService {
       throw new BadRequestException('id, email, scope is required.');
     }
 
-    console.log({ checkOTPBEFORE: id, email, scope });
+    console.log({ checkOTPBEFORE: id, email, scope, userId });
 
-    const sessionA = await this?.db?.query?.sessionsTable?.findFirst({
+    const session = await this?.db?.query?.sessionsTable?.findFirst({
       where: {
         id,
         email,
@@ -149,22 +149,26 @@ export class SessionsService {
         expiresAt: {
           gt: new Date(),
         },
-        usedAt: {
-          isNull: true,
-        },
-        sentAt: {
-          isNull: true,
-        },
-        ...(userId && { userId }),
+        // usedAt: {
+        //   isNull: true,
+        // },
+        // sentAt: {
+        //   isNull: true,
+        // },
+        // ...(userId && { userId }),
       },
       columns: {
         id: true,
       },
     });
-    if (!sessionA) {
-      throw new NonRetryableMessageError(
-        `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
-      );
+
+    console.log({session});
+    
+    if (!session) {
+      
+      // throw new NonRetryableMessageError(
+      //   `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
+      // );
     }
   }
 
@@ -174,8 +178,6 @@ export class SessionsService {
     if (!id) {
       throw new BadRequestException('id, is required.');
     }
-
-    console.log({ updateRanNOW: id });
 
     await this?.db
       ?.update(sessionsTable)
