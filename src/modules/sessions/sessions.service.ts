@@ -116,8 +116,8 @@ export class SessionsService {
       ]);
     });
 
-    console.log('NOTIFY');
-    this?.outbox?.notify();
+    // console.log('NOTIFY');
+    // this?.outbox?.notify();
     if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
       console.log('RAN ONCE');
       const res = await this?.outboxRelay?.runOnce();
