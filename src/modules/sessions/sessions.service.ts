@@ -63,13 +63,13 @@ export class SessionsService {
     });
     if (sessionA) {
       const diff = this?.utilService?.differenceVerbose(sessionA?.expiresAt);
-      throw new ZodError([
-        {
-          code: 'custom',
-          path: ['email'],
-          message: `Wait for ${diff} before requesting.`,
-        },
-      ]);
+      // throw new ZodError([
+      //   {
+      //     code: 'custom',
+      //     path: ['email'],
+      //     message: `Wait for ${diff} before requesting.`,
+      //   },
+      // ]);
     }
 
     // session info
@@ -149,26 +149,25 @@ export class SessionsService {
         expiresAt: {
           gt: new Date(),
         },
-        // usedAt: {
-        //   isNull: true,
-        // },
-        // sentAt: {
-        //   isNull: true,
-        // },
-        // ...(userId && { userId }),
+        usedAt: {
+          isNull: true,
+        },
+        sentAt: {
+          isNull: true,
+        },
+        ...(userId && { userId }),
       },
       columns: {
         id: true,
       },
     });
 
-    console.log({session});
-    
+    console.log({ session });
+
     if (!session) {
-      
-      // throw new NonRetryableMessageError(
-      //   `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
-      // );
+      throw new NonRetryableMessageError(
+        `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
+      );
     }
   }
 
@@ -178,6 +177,8 @@ export class SessionsService {
     if (!id) {
       throw new BadRequestException('id, is required.');
     }
+
+    console.log({ updated: id, mailId, session: body?.session });
 
     await this?.db
       ?.update(sessionsTable)
