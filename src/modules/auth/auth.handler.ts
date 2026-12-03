@@ -26,10 +26,16 @@ export class AuthHandler {
     payload: ApiResponseBodyType,
     context: OutboxHandlerContext,
   ) {
+    console.log('[OUTBOX] Starting registration email', {
+      sessionId: payload.session?.id,
+    });
+
     // Check pending session before mail
     await this?.sessionsService?.checkOtpBeforeOutboxMail({
       session: payload?.session,
     });
+
+    console.log('[OUTBOX] Session validated');
 
     const mail = await this?.mailerCustomService?.outboxSend({
       mailable: EmailRegistrationRequestOtpMail,
@@ -38,12 +44,18 @@ export class AuthHandler {
       payload,
     });
 
+    console.log('[OUTBOX] Email provider accepted email', {
+      mailId: mail?.providerMessageId,
+    });
+
     await this?.sessionsService?.updateOtpAfterOutboxMail({
       session: {
         id: payload?.session?.id,
         mailId: mail?.providerMessageId,
       },
     });
+
+    console.log('[OUTBOX] Session updated successfully');
   }
 
   @OnOutboxMessage(OutboxConstants?.auth?.emailRegistrationCreate, {

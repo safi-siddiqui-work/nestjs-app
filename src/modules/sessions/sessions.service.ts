@@ -55,6 +55,9 @@ export class SessionsService {
         usedAt: {
           isNull: true,
         },
+        sentAt: {
+          isNotNull: true,
+        },
         ...(userId && { userId }),
       },
       columns: {
@@ -63,13 +66,13 @@ export class SessionsService {
     });
     if (sessionA) {
       const diff = this?.utilService?.differenceVerbose(sessionA?.expiresAt);
-      // throw new ZodError([
-      //   {
-      //     code: 'custom',
-      //     path: ['email'],
-      //     message: `Wait for ${diff} before requesting.`,
-      //   },
-      // ]);
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: `Wait for ${diff} before requesting.`,
+        },
+      ]);
     }
 
     // session info
@@ -157,11 +160,30 @@ export class SessionsService {
         },
         ...(userId && { userId }),
       },
-      columns: {
-        id: true,
-      },
+      // columns: {
+      //   id: true,
+      // },
     });
 
+
+console.log('[OUTBOX SESSION DEBUG]', {
+  requested: {
+    id,
+    email,
+    scope,
+    userId,
+    now: new Date().toISOString(),
+  },
+  databaseSession: session
+    ? {
+        ...session,
+        expiresAt: session.expiresAt?.toISOString(),
+        usedAt: session.usedAt?.toISOString() ?? null,
+        sentAt: session.sentAt?.toISOString() ?? null,
+      }
+    : null,
+});
+    
     console.log({ session });
 
     if (!session) {
