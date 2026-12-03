@@ -80,21 +80,43 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MailModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AppConfigType>) => ({
-        transport: new ResendTransport({
-          apiKey: configService?.getOrThrow('RESEND_API_KEY'),
-        }),
-        // Development
-        // transport: new FileMailTransport({
-        //   directory: 'var/email',
-        // }),
-        templates: new FileTemplateEngine({
-          dir: join(import.meta.dirname, 'mail/templates'),
-          layout: 'layout',
-          cache: configService?.getOrThrow('NODE_ENV') === 'production',
-        }),
-        from: configService?.getOrThrow('RESEND_EMAIL_FROM'),
-      }),
+      useFactory: (configService: ConfigService<AppConfigType>) => {
+        const path1 = join(import.meta.dirname, 'mail/templates');
+        const path2 = join(__dirname, 'mail/templates');
+
+        console.log({ path1, path2, __dirname, dirname: import.meta.dirname });
+
+        return {
+          transport: new ResendTransport({
+            apiKey: configService?.getOrThrow('RESEND_API_KEY'),
+          }),
+          // Development
+          // transport: new FileMailTransport({
+          //   directory: 'var/email',
+          // }),
+          templates: new FileTemplateEngine({
+            dir: join(import.meta.dirname, 'mail/templates'),
+            layout: 'layout',
+            cache: configService?.getOrThrow('NODE_ENV') === 'production',
+          }),
+          from: configService?.getOrThrow('RESEND_EMAIL_FROM'),
+        };
+      },
+      // useFactory: (configService: ConfigService<AppConfigType>) => ({
+      //   transport: new ResendTransport({
+      //     apiKey: configService?.getOrThrow('RESEND_API_KEY'),
+      //   }),
+      //   // Development
+      //   // transport: new FileMailTransport({
+      //   //   directory: 'var/email',
+      //   // }),
+      //   templates: new FileTemplateEngine({
+      //     dir: join(import.meta.dirname, 'mail/templates'),
+      //     layout: 'layout',
+      //     cache: configService?.getOrThrow('NODE_ENV') === 'production',
+      //   }),
+      //   from: configService?.getOrThrow('RESEND_EMAIL_FROM'),
+      // }),
     }),
     // AuthenticationModule.forRootAsync({
     //   imports: [ConfigModule],
