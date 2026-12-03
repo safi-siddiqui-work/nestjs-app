@@ -1,9 +1,11 @@
 import { PasswordHasher } from '@nestjs/authentication';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { NonRetryableMessageError, Outbox } from '@nestjs/outbox';
+import { NonRetryableMessageError, Outbox, OutboxRelay } from '@nestjs/outbox';
 import { eq } from 'drizzle-orm';
 import { ZodError } from 'zod';
+import { AppConfigType } from '../../common/config/app.config.js';
 import {
   sessionsTable,
   type DatabaseType,
@@ -21,6 +23,8 @@ export class SessionsService {
     private readonly utilService: UtilService,
     private readonly passwordHasher: PasswordHasher,
     private readonly jwtCustomService: JwtCustomService,
+    private readonly outboxRelay: OutboxRelay,
+    private readonly configService: ConfigService<AppConfigType>,
   ) {}
 
   sessionDto(
@@ -113,6 +117,9 @@ export class SessionsService {
     });
 
     this?.outbox?.notify();
+    if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
+      this?.outboxRelay?.runOnce();
+    }
 
     // token
     const extraAccessToken = this?.jwtCustomService?.signin({
@@ -165,25 +172,24 @@ export class SessionsService {
       // },
     });
 
+    console.log('[OUTBOX SESSION DEBUG]', {
+      requested: {
+        id,
+        email,
+        scope,
+        userId,
+        now: new Date().toISOString(),
+      },
+      databaseSession: session
+        ? {
+            ...session,
+            expiresAt: session.expiresAt?.toISOString(),
+            usedAt: session.usedAt?.toISOString() ?? null,
+            sentAt: session.sentAt?.toISOString() ?? null,
+          }
+        : null,
+    });
 
-console.log('[OUTBOX SESSION DEBUG]', {
-  requested: {
-    id,
-    email,
-    scope,
-    userId,
-    now: new Date().toISOString(),
-  },
-  databaseSession: session
-    ? {
-        ...session,
-        expiresAt: session.expiresAt?.toISOString(),
-        usedAt: session.usedAt?.toISOString() ?? null,
-        sentAt: session.sentAt?.toISOString() ?? null,
-      }
-    : null,
-});
-    
     console.log({ session });
 
     if (!session) {
