@@ -139,6 +139,8 @@ export class SessionsService {
       throw new BadRequestException('id, email, scope is required.');
     }
 
+    console.log({ checkOTPBEFORE: id, email, scope });
+
     const sessionA = await this?.db?.query?.sessionsTable?.findFirst({
       where: {
         id,
@@ -172,6 +174,8 @@ export class SessionsService {
     if (!id) {
       throw new BadRequestException('id, is required.');
     }
+
+    console.log({ updateRanNOW: id });
 
     await this?.db
       ?.update(sessionsTable)
