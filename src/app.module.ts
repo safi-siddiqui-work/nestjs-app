@@ -120,6 +120,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         );
 
         console.log('VAR TASK CONTENTS:', readdirSync('/var/task'));
+        console.log('VAR TASK SRC CONTENTS:', readdirSync('/var/task/src'));
 
         return {
           transport: new ResendTransport({
