@@ -26,6 +26,7 @@ import {
 import { waitForDatabase } from './common/databases/drizzle.lib.js';
 import { JwtStrategy } from './common/strategies/jwt.strategy.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { traceMailTemplates } from './mail/template-asset.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -82,7 +83,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService<AppConfigType>) => {
-        // traceMailTemplates();
+        traceMailTemplates();
 
         const templateDir = join(import.meta.dirname, 'mail/templates');
 
