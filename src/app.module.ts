@@ -83,26 +83,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       inject: [ConfigService],
       useFactory: (configService: ConfigService<AppConfigType>) => {
         const path1 = join(import.meta.dirname, 'mail/templates');
-        // const path2 = join(__dirname, 'mail/templates');
 
         console.log({ path1, dirname: import.meta.dirname });
-
-        const templateDir = join(import.meta.dirname, 'mail/templates');
-
-        const templateFile = join(
-          templateDir,
-          'auth/email-registration/request-otp.html',
-        );
-
-        console.log({
-          dirname: import.meta.dirname,
-          templateDir,
-          templateDirExists: existsSync(templateDir),
-          templateFileExists: existsSync(templateFile),
-          templateFiles: existsSync(templateDir)
-            ? readdirSync(templateDir, { recursive: true })
-            : [],
-        });
 
         const paths = [
           '/var/task/src/mail/templates',
