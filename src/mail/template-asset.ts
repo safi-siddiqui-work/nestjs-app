@@ -1,5 +1,3 @@
-// src/mail/template-assets.ts
-
 import { readFileSync } from 'node:fs';
 
 export function traceMailTemplates() {
