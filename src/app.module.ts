@@ -25,8 +25,8 @@ import {
 } from './common/databases/drizzle.database.js';
 import { waitForDatabase } from './common/databases/drizzle.lib.js';
 import { JwtStrategy } from './common/strategies/jwt.strategy.js';
-import { AuthModule } from './modules/auth/auth.module.js';
 import { traceMailTemplates } from './mail/template-asset.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -104,7 +104,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         );
         console.log(
           'VAR TASK SRC CONTENTS:',
-          readdirSync('/var/task/src/templates'),
+          readdirSync('/var/task/src/mail/templates'),
         );
 
         return {
