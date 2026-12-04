@@ -24,7 +24,7 @@ import {
   relations,
 } from './common/databases/drizzle.database.js';
 import { waitForDatabase } from './common/databases/drizzle.lib.js';
-import { traceMailTemplates } from './common/mail/template-asset.js';
+import { traceMailTemplates } from './mail/template-asset.js';
 import { JwtStrategy } from './common/strategies/jwt.strategy.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 
