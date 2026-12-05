@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 
 export function traceMailTemplates() {
+  // nestjs-cli already builds and copies them
+  // traceMailTemplates() helps Vercel recognize and include the templates in the deployed function.
+  // The build command puts the files in the expected directory,
+  // but Vercel's deployment process can exclude files it doesn't detect as dependencies.
+  // When you restored traceMailTemplates(), Vercel could detect those files and include them.
+  // readFileSync - This creates a static file reference that Vercel's file-tracing process can detect.
+
   const files = [
     new URL('./templates/layout.html', import.meta.url),
     new URL('./templates/partials/signature.html', import.meta.url),

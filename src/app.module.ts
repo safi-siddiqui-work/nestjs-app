@@ -10,7 +10,6 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 // import { drizzle } from 'drizzle-orm/neon-serverless';
 import { PassportModule } from '@nestjs/passport';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -84,29 +83,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       inject: [ConfigService],
       useFactory: (configService: ConfigService<AppConfigType>) => {
         traceMailTemplates();
-
-        const templateDir = join(import.meta.dirname, 'mail/templates');
-
-        console.log({
-          dirname: import.meta.dirname,
-          templateDir,
-          exists: existsSync(templateDir),
-          files: existsSync(templateDir)
-            ? readdirSync(templateDir, { recursive: true })
-            : [],
-        });
-
-        console.log('VAR TASK CONTENTS:', readdirSync('/var/task'));
-        console.log('VAR TASK SRC CONTENTS:', readdirSync('/var/task/src'));
-        console.log(
-          'VAR TASK SRC CONTENTS:',
-          readdirSync('/var/task/src/mail'),
-        );
-        console.log(
-          'VAR TASK SRC CONTENTS:',
-          readdirSync('/var/task/src/mail/templates'),
-        );
-
         return {
           transport: new ResendTransport({
             apiKey: configService?.getOrThrow('RESEND_API_KEY'),
