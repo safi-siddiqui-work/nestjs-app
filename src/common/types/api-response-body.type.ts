@@ -1,3 +1,4 @@
+import { OutboxRelayRunResult, OutboxStats } from '@nestjs/outbox';
 import { SessionType, UserType } from '../databases/drizzle.database.js';
 import { Nullable } from './api-response.type.js';
 
@@ -44,6 +45,9 @@ type SessionExtendedType = Partial<SessionTypeV1> & {
 
 type OutboxType = {
   topic?: string;
+  authorization?: string;
+  outboxRelayRunResult?: OutboxRelayRunResult;
+  outboxStats?: OutboxStats;
 };
 
 type UserExtendedType = Partial<UserType> & {

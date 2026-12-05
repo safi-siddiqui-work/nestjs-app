@@ -1,0 +1,16 @@
+@baseUrl={{$dotenv baseUrl}}
+@email={{$dotenv email}}
+@password={{$dotenv password}}
+@username={{$dotenv username}}
+@bearerToken={{$dotenv bearerToken}}
+
+
+### outbox/cron-job/send-mail
+GET {{baseUrl}}/outbox/cron-job/send-mail
+content-type: application/json
+Authorization: Bearer {{bearerToken}}
+
+{
+    "password": "{{password}}",
+    "confirmPassword": "{{password}}"
+}

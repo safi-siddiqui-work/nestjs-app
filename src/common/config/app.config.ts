@@ -15,6 +15,7 @@ export const appConfigSchema = z.object({
   RESEND_API_KEY: z.string(),
   RESEND_EMAIL_FROM: z.string(),
   JWT_SECRET: z.string(),
+  OUTBOX_SECRET: z.string(),
 });
 
 export type AppConfigType = z.infer<typeof appConfigSchema>;
@@ -29,4 +30,5 @@ export const AppConfig: () => AppConfigType = (): AppConfigType => ({
   RESEND_API_KEY: process?.env?.RESEND_API_KEY ?? '',
   RESEND_EMAIL_FROM: process?.env?.RESEND_EMAIL_FROM ?? '',
   JWT_SECRET: process?.env?.JWT_SECRET ?? '',
+  OUTBOX_SECRET: process?.env?.OUTBOX_SECRET ?? '',
 });

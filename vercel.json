@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "outbox-cron-job-send-mail": {
+      "schedule": "* * * * *",
+      "path": "/outbox/cron-job/send-mail",
+      "requestMethod": "GET"
+    }
+  }
+}
