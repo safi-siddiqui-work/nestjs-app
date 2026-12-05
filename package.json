@@ -7,9 +7,9 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "nest build && mkdir -p src/mail/templates && cp -R dist/mail/templates/. src/mail/templates/",
+    "_build": "nest build && mkdir -p src/mail/templates && cp -R dist/mail/templates/. src/mail/templates/",
     "__build_files_exists": "nest build && echo '--- DIST TEMPLATE CHECK ---' && find dist/mail/templates -type f",
-    "_build": "nest build",
+    "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
