@@ -116,7 +116,7 @@ export class SessionsService {
       ]);
     });
 
-    this?.outboxCustomService?.runOutboxProcess();
+    await this?.outboxCustomService?.runOutboxProcess();
     // this?.outbox?.notify();
     // if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
     //   await this?.outboxRelay?.runOnce();

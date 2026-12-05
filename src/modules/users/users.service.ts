@@ -147,7 +147,7 @@ export class UsersService {
     });
 
     // this?.outbox?.notify();
-    this?.outboxCustomService?.runOutboxProcess();
+    await this?.outboxCustomService?.runOutboxProcess();
 
     return {
       user: user?.at(0),
