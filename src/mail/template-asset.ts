@@ -29,4 +29,29 @@ export function traceMailTemplates() {
   for (const file of files) {
     readFileSync(file);
   }
+
+  // Mail Factory Debug
+  /*
+    const templateDir = join(import.meta.dirname, 'mail/templates');
+
+    console.log({
+      dirname: import.meta.dirname,
+      templateDir,
+      exists: existsSync(templateDir),
+      files: existsSync(templateDir)
+        ? readdirSync(templateDir, { recursive: true })
+        : [],
+    });
+
+    console.log('VAR TASK CONTENTS:', readdirSync('/var/task'));
+    console.log('VAR TASK SRC CONTENTS:', readdirSync('/var/task/src'));
+    console.log(
+      'VAR TASK SRC CONTENTS:',
+      readdirSync('/var/task/src/mail'),
+    );
+    console.log(
+      'VAR TASK SRC CONTENTS:',
+      readdirSync('/var/task/src/mail/templates'),
+    );
+  */
 }

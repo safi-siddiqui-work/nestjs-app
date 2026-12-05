@@ -116,16 +116,11 @@ export class SessionsService {
       ]);
     });
 
-    // console.log('NOTIFY');
-    // this?.outbox?.notify();
-    if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
-      
-      console.log('RAN ONCE');
-      const res = await this?.outboxRelay?.runOnce();
-      console.log('STATS');
-      const stats = await this?.outboxRelay?.stats();
-      console.log({ res, stats });
-    }
+    this?.outbox?.notify();
+    // if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
+    //   await this?.outboxRelay?.runOnce();
+    //   await this?.outboxRelay?.stats();
+    // }
 
     // token
     const extraAccessToken = this?.jwtCustomService?.signin({
@@ -155,8 +150,6 @@ export class SessionsService {
       throw new BadRequestException('id, email, scope is required.');
     }
 
-    console.log({ checkOTPBEFORE: id, email, scope, userId });
-
     const session = await this?.db?.query?.sessionsTable?.findFirst({
       where: {
         id,
@@ -173,31 +166,10 @@ export class SessionsService {
         },
         ...(userId && { userId }),
       },
-      // columns: {
-      //   id: true,
-      // },
-    });
-
-    console.log('[OUTBOX SESSION DEBUG]', {
-      requested: {
-        id,
-        email,
-        scope,
-        userId,
-        now: new Date().toISOString(),
+      columns: {
+        id: true,
       },
-      databaseSession: session
-        ? {
-            ...session,
-            expiresAt: session.expiresAt?.toISOString(),
-            usedAt: session.usedAt?.toISOString() ?? null,
-            sentAt: session.sentAt?.toISOString() ?? null,
-          }
-        : null,
     });
-
-    console.log({ session });
-
     if (!session) {
       throw new NonRetryableMessageError(
         `Sesson-${id} scope-${scope} email-${email} ${userId && `userId-${userId}`} cannot be retried.`,
@@ -211,8 +183,6 @@ export class SessionsService {
     if (!id) {
       throw new BadRequestException('id, is required.');
     }
-
-    console.log({ updated: id, mailId, session: body?.session });
 
     await this?.db
       ?.update(sessionsTable)
