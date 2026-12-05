@@ -9,6 +9,7 @@ import {
   type DatabaseType,
 } from '../../common/databases/drizzle.database.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
+import { OutboxCustomService } from '../outbox-custom/outbox-custom.service.js';
 
 @Injectable()
 export class UsersService {
@@ -17,6 +18,7 @@ export class UsersService {
     private readonly db: DatabaseType,
     private readonly passwordHasher: PasswordHasher,
     private readonly outbox: Outbox,
+    private readonly outboxCustomService: OutboxCustomService,
   ) {}
 
   userDto(user: ApiResponseBodyType['user']): ApiResponseBodyType['user'] {
@@ -144,7 +146,8 @@ export class UsersService {
       ]);
     });
 
-    this?.outbox?.notify();
+    // this?.outbox?.notify();
+    this?.outboxCustomService?.runOutboxProcess();
 
     return {
       user: user?.at(0),

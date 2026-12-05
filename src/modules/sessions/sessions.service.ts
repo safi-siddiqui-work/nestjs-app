@@ -1,17 +1,16 @@
 import { PasswordHasher } from '@nestjs/authentication';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { NonRetryableMessageError, Outbox, OutboxRelay } from '@nestjs/outbox';
+import { NonRetryableMessageError, Outbox } from '@nestjs/outbox';
 import { eq } from 'drizzle-orm';
 import { ZodError } from 'zod';
-import { AppConfigType } from '../../common/config/app.config.js';
 import {
   sessionsTable,
   type DatabaseType,
 } from '../../common/databases/drizzle.database.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
 import { JwtCustomService } from '../jwt-custom/jwt-custom.service.js';
+import { OutboxCustomService } from '../outbox-custom/outbox-custom.service.js';
 import { UtilService } from '../util/util.service.js';
 
 @Injectable()
@@ -23,8 +22,9 @@ export class SessionsService {
     private readonly utilService: UtilService,
     private readonly passwordHasher: PasswordHasher,
     private readonly jwtCustomService: JwtCustomService,
-    private readonly outboxRelay: OutboxRelay,
-    private readonly configService: ConfigService<AppConfigType>,
+    // private readonly outboxRelay: OutboxRelay,
+    // private readonly configService: ConfigService<AppConfigType>,
+    private readonly outboxCustomService: OutboxCustomService,
   ) {}
 
   sessionDto(
@@ -116,7 +116,8 @@ export class SessionsService {
       ]);
     });
 
-    this?.outbox?.notify();
+    this?.outboxCustomService?.runOutboxProcess();
+    // this?.outbox?.notify();
     // if (this?.configService?.getOrThrow('NODE_ENV') == 'production') {
     //   await this?.outboxRelay?.runOnce();
     //   await this?.outboxRelay?.stats();

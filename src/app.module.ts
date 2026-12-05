@@ -26,7 +26,6 @@ import { waitForDatabase } from './common/databases/drizzle.lib.js';
 import { JwtStrategy } from './common/strategies/jwt.strategy.js';
 import { traceMailTemplates } from './mail/template-asset.js';
 import { AuthModule } from './modules/auth/auth.module.js';
-import { OutboxCustomModule } from './modules/outbox-custom/outbox-custom.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -122,7 +121,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
     // Main Modules
     AuthModule,
-    OutboxCustomModule,
+    // OutboxCustomModule,
   ],
   controllers: [AppController],
   providers: [
