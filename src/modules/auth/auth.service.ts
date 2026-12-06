@@ -212,17 +212,18 @@ export class AuthService {
         email,
         scope,
         extraCode,
-        extraScope: 'EMAIL_PASSWORDLESS_LOGIN_VERIFY',
         userId,
+        extraScope: 'EMAIL_PASSWORDLESS_LOGIN_VERIFY',
       },
     });
 
     // create session
     const sessionResB = await this?.sessionsService?.createSession({
       session: {
+        userId,
         email,
         extraScope: 'USER_LOGIN',
-        userId,
+        extraExpiryDays: 7,
       },
     });
 
@@ -280,8 +281,8 @@ export class AuthService {
         email,
         scope,
         extraCode,
-        extraScope: 'FORGOT_PASSWORD_VERIFY',
         userId,
+        extraScope: 'FORGOT_PASSWORD_VERIFY',
       },
     });
 
