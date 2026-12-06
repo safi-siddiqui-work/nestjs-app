@@ -263,7 +263,8 @@ export class UsersService {
       ]);
     });
 
-    this?.outbox?.notify();
+    // this?.outbox?.notify();
+    await this?.outboxCustomService?.runOutboxProcess();
 
     return {
       user: userExist,

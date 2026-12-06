@@ -32,8 +32,14 @@ export const updatePasswordWithEmailSchema = z
     password: z.string().min(3).max(250),
     confirmPassword: z.string().min(8).max(250),
   })
-  ?.refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
+  .superRefine((val, ctx) => {
+    if (val?.password !== val?.confirmPassword) {
+      ctx?.addIssue({
+        code: 'custom',
+        message: 'Passwords must match',
+        path: ['password'],
+      });
+    }
   });
 
 export type UpdatePasswordWithEmailDto = z.infer<
