@@ -1,5 +1,14 @@
 import { OutboxRelayRunResult, OutboxStats } from '@nestjs/outbox';
-import { SessionType, UserType } from '../databases/drizzle.database.js';
+import {
+  RegistrationResponseJSON,
+  type PublicKeyCredentialCreationOptionsJSON,
+} from '@simplewebauthn/server';
+import {
+  ChallengeType,
+  PasskeyType,
+  SessionType,
+  UserType,
+} from '../databases/drizzle.database.js';
 import { Nullable } from './api-response.type.js';
 
 export type ApiResponseBodyType = {
@@ -9,6 +18,8 @@ export type ApiResponseBodyType = {
   sessions?: SessionExtendedType[];
   jwtPayload?: JwtPayloadType;
   outbox?: OutboxType;
+  passkey?: PasskeyExtendedType;
+  challenge?: ChallengeExtendedType;
 };
 
 type JwtPayloadType = {
@@ -25,14 +36,17 @@ type JwtPayloadType = {
 export type SessionScopeType =
   | 'EMAIL_REGISTRATION_VERIFY'
   | 'EMAIL_REGISTRATION_CREATE'
+  | 'EMAIL_PASSKEY_REGISTRATION_VERIFY'
+  | 'EMAIL_PASSKEY_REGISTRATION_CREATE_USER'
+  | 'EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY'
   | 'EMAIL_PASSWORDLESS_LOGIN_VERIFY'
   | 'FORGOT_PASSWORD_VERIFY'
   | 'FORGOT_PASSWORD_UPDATE'
   | 'USER_LOGIN';
 
-type SessionTypeV1 = Partial<SessionType> & {};
+// type SessionTypeV1 = Partial<SessionType> & {};
 
-type SessionExtendedType = Partial<SessionTypeV1> & {
+type SessionExtendedType = Partial<SessionType> & {
   extraScope?: SessionScopeType;
   extraExpiryMinutes?: number;
   extraExpiryDays?: number;
@@ -41,6 +55,7 @@ type SessionExtendedType = Partial<SessionTypeV1> & {
   // columns?: Partial<Record<keyof SessionTypeV1, boolean>>;
   // whereAnd?: Partial<SessionTypeV1>;
   // update?: Partial<SessionTypeV1>;
+  // extraPasskeyOptions?: PublicKeyCredentialCreationOptionsJSON;
 };
 
 type OutboxType = {
@@ -53,4 +68,34 @@ type OutboxType = {
 type UserExtendedType = Partial<UserType> & {
   // columns?: Partial<Record<keyof UserType, boolean>>;
   // whereAnd?: Partial<UserType>;
+};
+
+type PasskeyExtendedType = Partial<PasskeyType> & {
+  extraPublicKeyCredentialCreationOptions?: Partial<PublicKeyCredentialCreationOptionsJSON>;
+  extraRegistrationResponse?: RegistrationResponseJSON;
+  // extraWebauthnId?: Nullable<string>;
+  extraUserEmail?: string;
+  extraUserName?: Nullable<string>;
+  // extraExpiryMinutes?: number;
+  // extraExpiryDays?: number;
+  // extraCode?: string;
+  // extraAccessToken?: string;
+  // columns?: Partial<Record<keyof SessionTypeV1, boolean>>;
+  // whereAnd?: Partial<SessionTypeV1>;
+  // update?: Partial<SessionTypeV1>;
+  // extraPasskeyOptions?: PublicKeyCredentialCreationOptionsJSON;
+};
+
+export type ChallengeScopeType = 'PASSKEY';
+
+type ChallengeExtendedType = Partial<ChallengeType> & {
+  extraScope?: ChallengeScopeType;
+  extraExpiryMinutes?: number;
+  // extraExpiryDays?: number;
+  // extraCode?: string;
+  // extraAccessToken?: string;
+  // columns?: Partial<Record<keyof SessionTypeV1, boolean>>;
+  // whereAnd?: Partial<SessionTypeV1>;
+  // update?: Partial<SessionTypeV1>;
+  // extraPasskeyOptions?: PublicKeyCredentialCreationOptionsJSON;
 };

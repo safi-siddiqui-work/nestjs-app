@@ -26,6 +26,39 @@ export class EmailRegistrationCreateUserMail implements Mailable<ApiResponseBody
 }
 
 @Injectable()
+export class EmailPasskeyRegistrationRequestOtpMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: 'Email Passkey Registration',
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.requestOtp}`,
+      context: payload,
+    };
+  }
+}
+
+@Injectable()
+export class EmailPasskeyRegistrationCreateUserMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: `Welcome ${payload?.user?.name}`,
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.createUser}`,
+      context: payload,
+    };
+  }
+}
+
+@Injectable()
+export class EmailPasskeyRegistrationCreatePasskeyMail implements Mailable<ApiResponseBodyType> {
+  render(payload: ApiResponseBodyType) {
+    return {
+      subject: `Passkey Registered`,
+      template: `${MailConstants?.auth?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.folder}/${MailConstants?.auth?.emailPasskeyRegistration?.createPasskey}`,
+      context: payload,
+    };
+  }
+}
+
+@Injectable()
 export class EmailPasswordlessLoginRequestOtpMail implements Mailable<ApiResponseBodyType> {
   render(payload: ApiResponseBodyType) {
     return {

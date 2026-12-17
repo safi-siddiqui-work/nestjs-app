@@ -36,6 +36,10 @@ async function bootstrap() {
 
   // app.useGlobalGuards(new ThrottlerGuard());
 
+  app.enableCors({
+    origin: [configService?.getOrThrow('APP_ORIGIN_ONE')],
+  });
+
   await app.listen(port);
   // await app.listen(process.env.PORT ?? 3000);
 }

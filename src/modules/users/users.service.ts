@@ -10,6 +10,7 @@ import {
 } from '../../common/databases/drizzle.database.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
 import { OutboxCustomService } from '../outbox-custom/outbox-custom.service.js';
+import { UtilService } from '../util/util.service.js';
 
 @Injectable()
 export class UsersService {
@@ -19,6 +20,7 @@ export class UsersService {
     private readonly passwordHasher: PasswordHasher,
     private readonly outbox: Outbox,
     private readonly outboxCustomService: OutboxCustomService,
+    private readonly utilService: UtilService,
   ) {}
 
   userDto(user: ApiResponseBodyType['user']): ApiResponseBodyType['user'] {
@@ -99,20 +101,25 @@ export class UsersService {
     }
   }
 
-  async createUserWithEmailPassword(
+  async createUserWithEmail(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
     const { topic } = body?.outbox ?? {};
     const { name, username, password, email } = body?.user ?? {};
 
-    if (!name || !username || !password || !email || !topic) {
+    if (!name || !username || !email || !topic) {
       throw new BadRequestException(
-        'name, username, password, email, topic is required.',
+        'name, username, email, topic is required.',
       );
     }
 
+    // webAuthnId
+    const webAuthnId = this?.utilService?.generateRandomBytesString();
+
     // create user
-    const hashed = await this?.passwordHasher?.hash(password);
+    const hashed = password
+      ? await this?.passwordHasher?.hash(password)
+      : undefined;
     let user: ApiResponseBodyType['user'][] = [];
 
     // outbox mail
@@ -124,12 +131,15 @@ export class UsersService {
           name,
           username,
           password: hashed,
+          webAuthnId,
         })
         .returning({
           id: usersTable?.id,
           email: usersTable?.email,
           username: usersTable?.username,
           name: usersTable?.name,
+          password: usersTable?.password,
+          webAuthnId: usersTable?.webAuthnId,
         });
 
       await this?.outbox?.add(tx, [
@@ -263,8 +273,43 @@ export class UsersService {
       ]);
     });
 
-    // this?.outbox?.notify();
     await this?.outboxCustomService?.runOutboxProcess();
+
+    return {
+      user: userExist,
+    };
+  }
+
+  async userDetailsByEmail(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email } = body?.user ?? {};
+
+    if (!email) {
+      throw new BadRequestException('email is required.');
+    }
+
+    const userExist = await this?.db?.query?.usersTable?.findFirst({
+      where: {
+        email,
+      },
+      columns: {
+        email: true,
+        username: true,
+        name: true,
+        webAuthnId: true,
+        // password: true,
+      },
+    });
+    if (!userExist) {
+      throw new ZodError([
+        {
+          code: 'custom',
+          path: ['email'],
+          message: 'Email is invalid.',
+        },
+      ]);
+    }
 
     return {
       user: userExist,

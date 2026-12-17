@@ -25,23 +25,33 @@
 
 - Install
   pnpm add -D prettier-plugin-organize-imports
+
   pnpm add zod
   pnpm add @nestjs/config
+
   pnpm add @nestjs/drizzle drizzle-orm@rc pg dotenv
   pnpm add -D drizzle-kit@rc @types/pg tsx
+
   pnpm add @nestjs/authentication
-  pnpm add @nestjs/mail
-  pnpm add @nestjs/outbox
   pnpm add @nestjs/passport passport @nestjs/jwt passport-jwt
   pnpm add -D @types/passport-jwt
+
+  pnpm add @nestjs/mail
+  pnpm add @nestjs/outbox
+
   pnpm add @nestjs/throttler
+
+  pnpm add @nestjs/throttler
+
+  pnpm add @simplewebauthn/server
 
 ### Errors
 
 - Error 1
-Error [ERR_REQUIRE_ESM]: require() of ES Module @nestjs/common/index.js from @nestjs/throttler/dist/throttler.decorator.js not supported.
+  Error [ERR_REQUIRE_ESM]: require() of ES Module @nestjs/common/index.js from @nestjs/throttler/dist/throttler.decorator.js not supported.
 
-Fix - Vercel has a specific configuration for this situation: it disables experimental require() support for ES modules by default. Vercel officially documents that you can enable it with: 
+Fix - Vercel has a specific configuration for this situation: it disables experimental require() support for ES modules by default. Vercel officially documents that you can enable it with:
+
 ```bash
 NODE_OPTIONS=--experimental-require-module
 ```

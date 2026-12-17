@@ -4,6 +4,8 @@ import { JwtUser } from '../../common/decorators/user.decorator.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
 import {
   type CreateUserWithEmailDto,
+  type CreateUserWithEmailPasskeyDto,
+  createUserWithEmailPasskeySchema,
   createUserWithEmailSchema,
   type EmailPasswordDto,
   emailPasswordSchema,
@@ -64,6 +66,80 @@ export class AuthController {
       user: body,
       jwtPayload,
     });
+  }
+
+  @Post('email-passkey-registration/request-otp')
+  emailPasskeyRegistrationRequestOtp(
+    @Body({
+      schema: requestOtpSchema,
+    })
+    body: RequestOtpDto,
+  ) {
+    return this?.authService?.emailPasskeyRegistrationRequestOtp({
+      user: {
+        email: body?.email,
+      },
+    });
+  }
+
+  @Auth('EMAIL_PASSKEY_REGISTRATION_VERIFY')
+  @Post('email-passkey-registration/verify-otp')
+  emailPasskeyRegistrationVerifyOtp(
+    @Body({
+      schema: verifyOtpSchema,
+    })
+    body: VerifyOtpDto,
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.emailPasskeyRegistrationVerifyOtp({
+      jwtPayload,
+      session: {
+        extraCode: body?.code,
+      },
+    });
+  }
+
+  @Auth('EMAIL_PASSKEY_REGISTRATION_CREATE_USER')
+  @Post('email-passkey-registration/create-user')
+  emailPasskeyRegistrationCreateUser(
+    @Body({
+      schema: createUserWithEmailPasskeySchema,
+    })
+    body: CreateUserWithEmailPasskeyDto,
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.emailPasskeyRegistrationCreateUser({
+      user: body,
+      jwtPayload,
+    });
+  }
+
+  @Auth('EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY')
+  @Post('email-passkey-registration/create-passkey/generate-register-options')
+  emailPasskeyRegistrationCreatePasskeyGenerateRegisterOptions(
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.emailPasskeyRegistrationCreatePasskeyGenerateRegisterOptions(
+      {
+        jwtPayload,
+      },
+    );
+  }
+
+  @Auth('EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY')
+  @Post('email-passkey-registration/create-passkey/verify-register-options')
+  emailPasskeyRegistrationCreatePasskeyVerifyRegisterOptions(
+    @Body() body: ApiResponseBodyType['passkey'],
+    @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
+  ) {
+    return this?.authService?.emailPasskeyRegistrationCreatePasskeyVerifyRegisterOptions(
+      {
+        jwtPayload,
+        passkey: {
+          extraRegistrationResponse: body?.extraRegistrationResponse,
+        },
+      },
+    );
   }
 
   @Post('email-password-login')

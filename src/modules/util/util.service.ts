@@ -7,7 +7,7 @@ import {
   differenceInMinutes,
   differenceInSeconds,
 } from 'date-fns';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 
 @Injectable()
 export class UtilService {
@@ -19,6 +19,31 @@ export class UtilService {
 
   generateUuid(): string {
     return randomUUID();
+  }
+
+  generateRandomBytesString(
+    bytes: number = 32,
+    encoding: BufferEncoding = 'base64url',
+  ): string {
+    // generates a 43-character, URL-safe token with 256 bits of entropy
+    // URL-safe encoding: base64url uses - and _ instead of + and / and drops = padding, so it can sit directly in URLs or query strings.
+    return randomBytes(bytes).toString(encoding); // base64url
+  }
+
+  generateBuffer(
+    text: string = '',
+    encoding: BufferEncoding = 'base64url',
+  ): Buffer<ArrayBuffer> {
+    //  decodes a Base64URL-encoded string into raw binary bytes (Buffer) in Node.js, commonly used to convert a WebAuthn user.id into the Uint8Array / BufferSource format required by the WebAuthn API.
+    return Buffer.from(text, encoding); // base64url
+  }
+
+  encodeUnit8Array(array: Uint8Array): string {
+    return Buffer.from(array)?.toString('base64url');
+  }
+
+  decodeUnit8Array(text: string): Uint8Array {
+    return new Uint8Array(Buffer?.from(text, 'base64url'));
   }
 
   addMinutes(minutes: number = 0, date: Date = new Date()): Date {

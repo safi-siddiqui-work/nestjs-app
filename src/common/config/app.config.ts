@@ -16,6 +16,8 @@ export const appConfigSchema = z.object({
   RESEND_EMAIL_FROM: z.string(),
   JWT_SECRET: z.string(),
   OUTBOX_SECRET: z.string(),
+  WEBAUTHN_RP_ID: z.string(),
+  APP_ORIGIN_ONE: z.string(),
 });
 
 export type AppConfigType = z.infer<typeof appConfigSchema>;
@@ -31,4 +33,6 @@ export const AppConfig: () => AppConfigType = (): AppConfigType => ({
   RESEND_EMAIL_FROM: process?.env?.RESEND_EMAIL_FROM ?? '',
   JWT_SECRET: process?.env?.JWT_SECRET ?? '',
   OUTBOX_SECRET: process?.env?.OUTBOX_SECRET ?? '',
+  WEBAUTHN_RP_ID: process?.env?.WEBAUTHN_RP_ID ?? '',
+  APP_ORIGIN_ONE: process?.env?.APP_ORIGIN_ONE ?? '',
 });

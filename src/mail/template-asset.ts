@@ -20,6 +20,18 @@ export function traceMailTemplates() {
       import.meta.url,
     ),
     new URL(
+      './templates/auth/email-passkey-registration/request-otp.html',
+      import.meta.url,
+    ),
+    new URL(
+      './templates/auth/email-passkey-registration/create-user.html',
+      import.meta.url,
+    ),
+    new URL(
+      './templates/auth/email-passkey-registration/create-passkey.html',
+      import.meta.url,
+    ),
+    new URL(
       './templates/auth/email-passwordless-login/request-otp.html',
       import.meta.url,
     ),

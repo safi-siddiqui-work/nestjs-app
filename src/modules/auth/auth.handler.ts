@@ -5,6 +5,9 @@ import { type ApiResponseBodyType } from '../../common/types/api-response-body.t
 import { MailerCustomService } from '../mailer-custom/mailer-custom.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import {
+  EmailPasskeyRegistrationCreatePasskeyMail,
+  EmailPasskeyRegistrationCreateUserMail,
+  EmailPasskeyRegistrationRequestOtpMail,
   EmailPasswordlessLoginRequestOtpMail,
   EmailRegistrationCreateUserMail,
   EmailRegistrationRequestOtpMail,
@@ -55,6 +58,66 @@ export class AuthHandler {
   ) {
     await this?.mailerCustomService?.outboxSend({
       mailable: EmailRegistrationCreateUserMail,
+      toAddress: payload?.user?.email,
+      context,
+      payload,
+    });
+  }
+
+  @OnOutboxMessage(OutboxConstants?.auth?.emailPasskeyRegistrationRequest, {
+    consumer: `${OutboxConstants?.auth?.emailPasskeyRegistrationRequest}-consumer`,
+  })
+  async emailPasskeyRegistrationRequest(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    // Check pending session before mail
+    await this?.sessionsService?.checkOtpBeforeOutboxMail({
+      session: payload?.session,
+    });
+
+    const mail = await this?.mailerCustomService?.outboxSend({
+      mailable: EmailPasskeyRegistrationRequestOtpMail,
+      toAddress: payload?.session?.email,
+      context,
+      payload,
+    });
+
+    await this?.sessionsService?.updateOtpAfterOutboxMail({
+      session: {
+        id: payload?.session?.id,
+        mailId: mail?.providerMessageId,
+      },
+    });
+  }
+
+  @OnOutboxMessage(OutboxConstants?.auth?.emailPasskeyRegistrationCreateUser, {
+    consumer: `${OutboxConstants?.auth?.emailPasskeyRegistrationCreateUser}-consumer`,
+  })
+  async emailPasskeyRegistrationCreateUser(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    await this?.mailerCustomService?.outboxSend({
+      mailable: EmailPasskeyRegistrationCreateUserMail,
+      toAddress: payload?.user?.email,
+      context,
+      payload,
+    });
+  }
+
+  @OnOutboxMessage(
+    OutboxConstants?.auth?.emailPasskeyRegistrationCreatePasskey,
+    {
+      consumer: `${OutboxConstants?.auth?.emailPasskeyRegistrationCreatePasskey}-consumer`,
+    },
+  )
+  async emailPasskeyRegistrationCreatePasskey(
+    payload: ApiResponseBodyType,
+    context: OutboxHandlerContext,
+  ) {
+    await this?.mailerCustomService?.outboxSend({
+      mailable: EmailPasskeyRegistrationCreatePasskeyMail,
       toAddress: payload?.user?.email,
       context,
       payload,

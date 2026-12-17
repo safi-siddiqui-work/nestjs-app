@@ -1,9 +1,11 @@
 import { PasswordHasher } from '@nestjs/authentication';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NonRetryableMessageError, Outbox } from '@nestjs/outbox';
 import { eq } from 'drizzle-orm';
 import { ZodError } from 'zod';
+import { AppConfigType } from '../../common/config/app.config.js';
 import {
   sessionsTable,
   type DatabaseType,
@@ -15,6 +17,11 @@ import { UtilService } from '../util/util.service.js';
 
 @Injectable()
 export class SessionsService {
+  private readonly logger = new Logger(SessionsService.name);
+  private readonly passkeyRelyingPartyID: string;
+  private readonly passkeyRelyingPartyName: string;
+  private readonly appOriginOne: string;
+
   constructor(
     @InjectDrizzle()
     private readonly db: DatabaseType,
@@ -22,10 +29,14 @@ export class SessionsService {
     private readonly utilService: UtilService,
     private readonly passwordHasher: PasswordHasher,
     private readonly jwtCustomService: JwtCustomService,
-    // private readonly outboxRelay: OutboxRelay,
-    // private readonly configService: ConfigService<AppConfigType>,
+    private readonly configService: ConfigService<AppConfigType>,
     private readonly outboxCustomService: OutboxCustomService,
-  ) {}
+  ) {
+    this.passkeyRelyingPartyID =
+      this?.configService?.getOrThrow('WEBAUTHN_RP_ID');
+    this.passkeyRelyingPartyName = 'Passwordless Auth';
+    this.appOriginOne = this?.configService?.getOrThrow('APP_ORIGIN_ONE');
+  }
 
   sessionDto(
     session: ApiResponseBodyType['session'],

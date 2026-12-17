@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { OutboxConstants } from '../../common/constants/outbox.constants.js';
 import { ApiResponseBodyType } from '../../common/types/api-response-body.type.js';
+import { ChallengesService } from '../challenges/challenges.service.js';
+import { PasskeysService } from '../passkeys/passkeys.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { UsersService } from '../users/users.service.js';
 
@@ -9,6 +11,8 @@ export class AuthService {
   constructor(
     private readonly sessionsService: SessionsService,
     private readonly usersService: UsersService,
+    private readonly challengesService: ChallengesService,
+    private readonly passkeysService: PasskeysService,
   ) {}
 
   async emailRegistrationRequestOtp(
@@ -100,7 +104,7 @@ export class AuthService {
     });
 
     // create user
-    const userRes = await this?.usersService?.createUserWithEmailPassword({
+    const userRes = await this?.usersService?.createUserWithEmail({
       user: {
         email,
         name,
@@ -132,6 +136,252 @@ export class AuthService {
     return {
       user: this?.usersService?.userDto(userRes?.user),
       session: this?.sessionsService?.sessionDto(sessionResB?.session),
+    };
+  }
+
+  async emailPasskeyRegistrationRequestOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email } = body?.user ?? {};
+
+    // unique user
+    await this?.usersService?.emailMustBeUnique({
+      user: {
+        email,
+      },
+    });
+
+    // send otp
+    const sessionRes = await this?.sessionsService?.createOtp({
+      session: {
+        email,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_VERIFY',
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.emailPasskeyRegistrationRequest,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionRes?.session),
+    };
+  }
+
+  async emailPasskeyRegistrationVerifyOtp(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, scope, sessionId } = body?.jwtPayload ?? {};
+    const { extraCode } = body?.session ?? {};
+
+    // user unique
+    await this?.usersService?.emailMustBeUnique({
+      user: {
+        email,
+      },
+    });
+
+    // verify otp
+    await this?.sessionsService?.verifyOtp({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        extraCode,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_VERIFY',
+      },
+    });
+
+    // create session
+    const sessionResB = await this?.sessionsService?.createSession({
+      session: {
+        email,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_CREATE_USER',
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionResB?.session),
+    };
+  }
+
+  async emailPasskeyRegistrationCreateUser(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, sessionId, scope, token } = body?.jwtPayload ?? {};
+    const { name, username } = body?.user ?? {};
+
+    // user unique
+    await this?.usersService?.emailMustBeUnique({ user: { email } });
+
+    // unique username
+    await this?.usersService?.usernameMustBeUnique({ user: { username } });
+
+    // verify session
+    await this?.sessionsService?.verifySession({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        token,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_CREATE_USER',
+      },
+    });
+
+    // create user
+    const userRes = await this?.usersService?.createUserWithEmail({
+      user: {
+        email,
+        name,
+        username,
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.emailPasskeyRegistrationCreateUser,
+      },
+    });
+
+    // consume session
+    await this?.sessionsService?.consumeSession({
+      session: {
+        id: sessionId,
+      },
+    });
+
+    // create session
+    const sessionResB = await this?.sessionsService?.createSession({
+      session: {
+        email,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY',
+        userId: userRes?.user?.id,
+        extraExpiryMinutes: 10, // First-time prerequisites: Enabling 2FA, turning on iCloud Keychain or Windows Hello, pairing Bluetooth across devices, or re-authenticating after a timeout adds friction
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionResB?.session),
+    };
+  }
+
+  async emailPasskeyRegistrationCreatePasskeyGenerateRegisterOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, sessionId, scope, token, userId } = body?.jwtPayload ?? {};
+
+    // user exist
+    const userRes = await this?.usersService?.userDetailsByEmail({
+      user: { email },
+    });
+
+    // verify session
+    await this?.sessionsService?.verifySession({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        token,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY',
+        userId,
+      },
+    });
+
+    const passkeysRes = await this?.passkeysService?.generateRegisterOptions({
+      passkey: {
+        extraUserEmail: email,
+        webauthnUserId: userRes?.user?.webAuthnId,
+      },
+    });
+
+    const challengeRes = await this?.challengesService?.create({
+      challenge: {
+        userId,
+        email,
+        extraScope: 'PASSKEY',
+        secret:
+          passkeysRes?.passkey?.extraPublicKeyCredentialCreationOptions
+            ?.challenge,
+      },
+    });
+
+    return {
+      passkey: this?.passkeysService?.passkeyDto(passkeysRes?.passkey),
+    };
+  }
+
+  async emailPasskeyRegistrationCreatePasskeyVerifyRegisterOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { email, sessionId, scope, token, userId } = body?.jwtPayload ?? {};
+    const { extraRegistrationResponse } = body?.passkey ?? {};
+
+    // verify session
+    await this?.sessionsService?.verifySession({
+      session: {
+        id: sessionId,
+        email,
+        scope,
+        token,
+        extraScope: 'EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY',
+        userId,
+      },
+    });
+
+    // user exist
+    const userRes = await this?.usersService?.userDetailsByEmail({
+      user: { email },
+    });
+
+    // verify challenge
+    const challengeResA = await this?.challengesService?.verify({
+      challenge: {
+        userId,
+        email,
+        extraScope: 'PASSKEY',
+      },
+    });
+
+    // verify and create passkey
+    await this?.passkeysService?.verifyRegisterOptions({
+      passkey: {
+        userId,
+        extraUserEmail: email,
+        extraUserName: userRes?.user?.name,
+        webauthnUserId: userRes?.user?.webAuthnId,
+        extraPublicKeyCredentialCreationOptions: {
+          challenge: challengeResA?.challenge?.secret,
+        },
+        extraRegistrationResponse,
+      },
+      outbox: {
+        topic: OutboxConstants?.auth?.emailPasskeyRegistrationCreatePasskey,
+      },
+    });
+
+    // expire challenge
+    await this?.challengesService?.consume({
+      challenge: {
+        id: challengeResA?.challenge?.id,
+      },
+    });
+
+    // consume session
+    await this?.sessionsService?.consumeSession({
+      session: {
+        id: sessionId,
+      },
+    });
+
+    // create session
+    const sessionRes = await this?.sessionsService?.createSession({
+      session: {
+        userId: userRes?.user?.id,
+        email,
+        extraScope: 'USER_LOGIN',
+        extraExpiryDays: 7,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionRes?.session),
+      user: this?.usersService?.userDto(userRes?.user),
     };
   }
 
