@@ -9,8 +9,11 @@ export function traceMailTemplates() {
   // readFileSync - This creates a static file reference that Vercel's file-tracing process can detect.
 
   const files = [
+    // layouts
     new URL('./templates/layout.html', import.meta.url),
     new URL('./templates/partials/signature.html', import.meta.url),
+
+    // email-registration
     new URL(
       './templates/auth/email-registration/request-otp.html',
       import.meta.url,
@@ -19,6 +22,8 @@ export function traceMailTemplates() {
       './templates/auth/email-registration/create-user.html',
       import.meta.url,
     ),
+
+    // email-passkey-registration
     new URL(
       './templates/auth/email-passkey-registration/request-otp.html',
       import.meta.url,
@@ -31,10 +36,14 @@ export function traceMailTemplates() {
       './templates/auth/email-passkey-registration/create-passkey.html',
       import.meta.url,
     ),
+
+    // email-passwordless-login
     new URL(
       './templates/auth/email-passwordless-login/request-otp.html',
       import.meta.url,
     ),
+
+    // forgot-password
     new URL(
       './templates/auth/forgot-password/request-otp.html',
       import.meta.url,
