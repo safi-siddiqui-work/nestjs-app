@@ -1,5 +1,7 @@
 import { OutboxRelayRunResult, OutboxStats } from '@nestjs/outbox';
 import {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
   type PublicKeyCredentialCreationOptionsJSON,
 } from '@simplewebauthn/server';
@@ -73,6 +75,8 @@ type UserExtendedType = Partial<UserType> & {
 type PasskeyExtendedType = Partial<PasskeyType> & {
   extraPublicKeyCredentialCreationOptions?: Partial<PublicKeyCredentialCreationOptionsJSON>;
   extraRegistrationResponse?: RegistrationResponseJSON;
+  extraPublicKeyCredentialRequestOptionsJSON?: Partial<PublicKeyCredentialRequestOptionsJSON>;
+  extraAuthenticationResponseJSON?: AuthenticationResponseJSON;
   // extraWebauthnId?: Nullable<string>;
   extraUserEmail?: string;
   extraUserName?: Nullable<string>;
@@ -86,7 +90,7 @@ type PasskeyExtendedType = Partial<PasskeyType> & {
   // extraPasskeyOptions?: PublicKeyCredentialCreationOptionsJSON;
 };
 
-export type ChallengeScopeType = 'PASSKEY';
+export type ChallengeScopeType = 'PASSKEY_REGISTER' | 'PASSKEY_AUTHENTICATE';
 
 type ChallengeExtendedType = Partial<ChallengeType> & {
   extraScope?: ChallengeScopeType;

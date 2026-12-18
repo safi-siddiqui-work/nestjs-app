@@ -290,11 +290,11 @@ export class AuthService {
       },
     });
 
-    const challengeRes = await this?.challengesService?.create({
+    await this?.challengesService?.create({
       challenge: {
         userId,
         email,
-        extraScope: 'PASSKEY',
+        extraScope: 'PASSKEY_REGISTER',
         secret:
           passkeysRes?.passkey?.extraPublicKeyCredentialCreationOptions
             ?.challenge,
@@ -334,7 +334,7 @@ export class AuthService {
       challenge: {
         userId,
         email,
-        extraScope: 'PASSKEY',
+        extraScope: 'PASSKEY_REGISTER',
       },
     });
 
@@ -449,7 +449,7 @@ export class AuthService {
     const { extraCode } = body?.session ?? {};
 
     // user exists
-    await this?.usersService?.emailMustExist({
+    const userRes = await this?.usersService?.userDetailsByEmail({
       user: {
         email,
       },
@@ -479,6 +479,97 @@ export class AuthService {
 
     return {
       session: this?.sessionsService?.sessionDto(sessionResB?.session),
+      user: this?.usersService?.userDto(userRes?.user),
+    };
+  }
+
+  async emailPasskeyLoginGenerateAuthenticateOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { extraUserEmail } = body?.passkey ?? {};
+
+    // user exist
+    const userRes = await this?.usersService?.emailMustExist({
+      user: { email: extraUserEmail },
+    });
+
+    // passkey options
+    const passkeysRes =
+      await this?.passkeysService?.generateAuthenticateOptions({
+        passkey: {
+          extraUserEmail,
+        },
+      });
+
+    // create challenge
+    await this?.challengesService?.create({
+      challenge: {
+        userId: userRes?.user?.id,
+        email: extraUserEmail,
+        extraScope: 'PASSKEY_AUTHENTICATE',
+        secret:
+          passkeysRes?.passkey?.extraPublicKeyCredentialRequestOptionsJSON
+            ?.challenge,
+      },
+    });
+
+    return {
+      passkey: this?.passkeysService?.passkeyDto(passkeysRes?.passkey),
+    };
+  }
+
+  async emailPasskeyLoginVerifyAuthenticateOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { extraUserEmail, extraAuthenticationResponseJSON } =
+      body?.passkey ?? {};
+
+    // user exist
+    const userRes = await this?.usersService?.userDetailsByEmail({
+      user: { email: extraUserEmail },
+    });
+
+    // verify challenge
+    const challengeRes = await this?.challengesService?.verify({
+      challenge: {
+        userId: userRes?.user?.id,
+        email: extraUserEmail,
+        extraScope: 'PASSKEY_AUTHENTICATE',
+      },
+    });
+
+    // verify passkey
+    await this?.passkeysService?.verifyAuthenticateOptions({
+      passkey: {
+        // extraUserEmail,
+        extraAuthenticationResponseJSON,
+        extraPublicKeyCredentialRequestOptionsJSON: {
+          challenge: challengeRes?.challenge?.secret,
+        },
+        userId: userRes?.user?.id,
+      },
+    });
+
+    // challenge consume
+    await this?.challengesService?.consume({
+      challenge: {
+        id: challengeRes?.challenge?.id,
+      },
+    });
+
+    // create session
+    const sessionResB = await this?.sessionsService?.createSession({
+      session: {
+        userId: userRes?.user?.id,
+        email: extraUserEmail,
+        extraScope: 'USER_LOGIN',
+        extraExpiryDays: 7,
+      },
+    });
+
+    return {
+      session: this?.sessionsService?.sessionDto(sessionResB?.session),
+      user: this?.usersService?.userDto(userRes?.user),
     };
   }
 

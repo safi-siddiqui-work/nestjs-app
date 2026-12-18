@@ -42,7 +42,7 @@ export class UtilService {
     return Buffer.from(array)?.toString('base64url');
   }
 
-  decodeUnit8Array(text: string): Uint8Array {
+  decodeUnit8Array(text: string): Uint8Array<ArrayBuffer> {
     return new Uint8Array(Buffer?.from(text, 'base64url'));
   }
 

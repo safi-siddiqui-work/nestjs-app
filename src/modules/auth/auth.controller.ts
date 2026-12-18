@@ -7,6 +7,12 @@ import {
   type CreateUserWithEmailPasskeyDto,
   createUserWithEmailPasskeySchema,
   createUserWithEmailSchema,
+  type EmailPasskeyLoginOptionsDto,
+  emailPasskeyLoginOptionsSchema,
+  type EmailPasskeyLoginVerifyDto,
+  emailPasskeyLoginVerifySchema,
+  type EmailPasskeyRegisterVerifyDto,
+  emailPasskeyRegisterVerifySchema,
   type EmailPasswordDto,
   emailPasswordSchema,
   type RequestOtpDto,
@@ -129,7 +135,10 @@ export class AuthController {
   @Auth('EMAIL_PASSKEY_REGISTRATION_CREATE_PASSKEY')
   @Post('email-passkey-registration/create-passkey/verify-register-options')
   emailPasskeyRegistrationCreatePasskeyVerifyRegisterOptions(
-    @Body() body: ApiResponseBodyType['passkey'],
+    @Body({
+      schema: emailPasskeyRegisterVerifySchema,
+    })
+    body: ApiResponseBodyType['passkey'] & EmailPasskeyRegisterVerifyDto,
     @JwtUser() jwtPayload: ApiResponseBodyType['jwtPayload'],
   ) {
     return this?.authService?.emailPasskeyRegistrationCreatePasskeyVerifyRegisterOptions(
@@ -181,6 +190,35 @@ export class AuthController {
       jwtPayload,
       session: {
         extraCode: body?.code,
+      },
+    });
+  }
+
+  @Post('email-passkey-login/generate-authenticate-options')
+  emailPasskeyLoginGenerateAuthenteOptions(
+    @Body({
+      schema: emailPasskeyLoginOptionsSchema,
+    })
+    body: EmailPasskeyLoginOptionsDto,
+  ) {
+    return this?.authService?.emailPasskeyLoginGenerateAuthenticateOptions({
+      passkey: {
+        extraUserEmail: body?.extraUserEmail,
+      },
+    });
+  }
+
+  @Post('email-passkey-login/verify-authenticate-options')
+  emailPasskeyLoginVerifyAuthenticateOptions(
+    @Body({
+      schema: emailPasskeyLoginVerifySchema,
+    })
+    body: ApiResponseBodyType['passkey'] & EmailPasskeyLoginVerifyDto,
+  ) {
+    return this?.authService?.emailPasskeyLoginVerifyAuthenticateOptions({
+      passkey: {
+        extraUserEmail: body?.extraUserEmail,
+        extraAuthenticationResponseJSON: body?.extraAuthenticationResponseJSON,
       },
     });
   }

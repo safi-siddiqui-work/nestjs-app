@@ -3,9 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { Outbox } from '@nestjs/outbox';
 import {
+  generateAuthenticationOptions,
   generateRegistrationOptions,
+  verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
+import { eq } from 'drizzle-orm';
 import { AppConfigType } from '../../common/config/app.config.js';
 import {
   passkeysTable,
@@ -37,9 +40,13 @@ export class PasskeysService {
   passkeyDto(
     passkey: ApiResponseBodyType['passkey'],
   ): ApiResponseBodyType['passkey'] {
-    const { extraPublicKeyCredentialCreationOptions } = passkey ?? {};
+    const {
+      extraPublicKeyCredentialCreationOptions,
+      extraPublicKeyCredentialRequestOptionsJSON,
+    } = passkey ?? {};
     return {
       extraPublicKeyCredentialCreationOptions,
+      extraPublicKeyCredentialRequestOptionsJSON,
     };
   }
 
@@ -161,6 +168,113 @@ export class PasskeysService {
 
     return {
       passkey: passkey?.at(0),
+    };
+  }
+
+  async generateAuthenticateOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const { extraUserEmail } = body?.passkey ?? {};
+
+    // if (!email) {
+    //   throw new BadRequestException('email is required.');
+    // }
+
+    const extraPublicKeyCredentialRequestOptionsJSON =
+      await generateAuthenticationOptions({
+        rpID: this.relyingPartyID,
+        // allowCredentials: authenticators.map((authenticator) => ({
+        //   id: authenticator.credentialId,
+        //   transports: authenticator.transports,
+        // })),
+        userVerification: 'required',
+      });
+
+    return {
+      passkey: {
+        extraPublicKeyCredentialRequestOptionsJSON,
+      },
+    };
+  }
+  async verifyAuthenticateOptions(
+    body?: ApiResponseBodyType,
+  ): Promise<ApiResponseBodyType> {
+    const {
+      userId,
+      // extraUserEmail,
+      extraAuthenticationResponseJSON,
+      extraPublicKeyCredentialRequestOptionsJSON,
+    } = body?.passkey ?? {};
+
+    if (
+      !extraAuthenticationResponseJSON ||
+      !extraPublicKeyCredentialRequestOptionsJSON?.challenge ||
+      !userId
+    ) {
+      throw new BadRequestException(
+        'extraAuthenticationResponseJSON, extraPublicKeyCredentialRequestOptionsJSON-challenge, userId is required',
+      );
+    }
+
+    const passkey = await this?.db?.query.passkeysTable?.findFirst({
+      where: {
+        credentialId: extraAuthenticationResponseJSON?.id,
+        userId,
+      },
+      columns: {
+        id: true,
+        credentialId: true,
+        credentialPublicKey: true,
+        counter: true,
+        transports: true,
+      },
+    });
+
+    if (
+      !passkey?.credentialId ||
+      !passkey?.credentialPublicKey ||
+      !passkey?.transports
+    ) {
+      throw new BadRequestException(
+        'passkey?.credentialId, passkey?.credentialPublicKey, passkey?.transports is required',
+      );
+    }
+
+    const verification = await verifyAuthenticationResponse({
+      response: extraAuthenticationResponseJSON,
+      expectedChallenge: extraPublicKeyCredentialRequestOptionsJSON?.challenge,
+      expectedOrigin: this.appOriginOne,
+      expectedRPID: this.relyingPartyID,
+      credential: {
+        id: passkey?.credentialId,
+        publicKey: this?.utilService?.decodeUnit8Array(
+          passkey?.credentialPublicKey,
+        ),
+        // publicKey: new Uint8Array(authenticator.credentialPublicKey),
+        counter: passkey?.counter ?? 0,
+        // counter: Number(authenticator.counter),
+        transports: JSON.parse(passkey?.transports) as string[],
+        // transports: authenticator.transports,
+      },
+      requireUserVerification: true,
+    });
+
+    if (!verification?.verified) {
+      throw new BadRequestException('passkey verification failed');
+    }
+
+    await this?.db
+      ?.update(passkeysTable)
+      ?.set({
+        counter: verification?.authenticationInfo?.newCounter,
+        isBackedUp: verification?.authenticationInfo?.credentialBackedUp,
+      })
+      ?.where(eq(passkeysTable?.id, passkey?.id));
+
+    return {
+      passkey: {
+        id: passkey?.id,
+      },
     };
   }
 }

@@ -63,6 +63,31 @@ export const createUserWithEmailPasskeySchema = z?.object({
   username: ZodUsernameSchema,
 });
 
+export const emailPasskeyRegisterVerifySchema = z?.object({
+  extraRegistrationResponse: z.looseObject({}),
+});
+
+export type EmailPasskeyRegisterVerifyDto = z.infer<
+  typeof emailPasskeyRegisterVerifySchema
+>;
+
 export type CreateUserWithEmailPasskeyDto = z.infer<
   typeof createUserWithEmailPasskeySchema
+>;
+
+export const emailPasskeyLoginOptionsSchema = z?.object({
+  extraUserEmail: ZodEmailSchema,
+});
+
+export type EmailPasskeyLoginOptionsDto = z.infer<
+  typeof emailPasskeyLoginOptionsSchema
+>;
+
+export const emailPasskeyLoginVerifySchema = z?.object({
+  extraUserEmail: ZodEmailSchema,
+  extraAuthenticationResponseJSON: z.looseObject({}),
+});
+
+export type EmailPasskeyLoginVerifyDto = z.infer<
+  typeof emailPasskeyLoginVerifySchema
 >;

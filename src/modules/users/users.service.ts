@@ -294,6 +294,7 @@ export class UsersService {
         email,
       },
       columns: {
+        id: true,
         email: true,
         username: true,
         name: true,
