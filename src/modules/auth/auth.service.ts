@@ -287,6 +287,7 @@ export class AuthService {
       passkey: {
         extraUserEmail: email,
         webauthnUserId: userRes?.user?.webAuthnId,
+        userId,
       },
     });
 
@@ -497,7 +498,8 @@ export class AuthService {
     const passkeysRes =
       await this?.passkeysService?.generateAuthenticateOptions({
         passkey: {
-          extraUserEmail,
+          userId: userRes?.user?.id,
+          // extraUserEmail,
         },
       });
 

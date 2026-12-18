@@ -49,13 +49,14 @@ export const sessionsTable = pgTable('sessions', {
 export const passkeysTable = pgTable('passkeys', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   userId: integer().references(() => usersTable.id),
-  credentialId: varchar({ length: 255 }),
+  credentialId: varchar({ length: 255 }).notNull().unique(),
   credentialPublicKey: varchar({ length: 255 }),
   counter: integer().default(0),
   webauthnUserId: varchar({ length: 255 }),
   deviceType: varchar({ length: 255 }),
   isBackedUp: boolean()?.default(false),
   transports: varchar({ length: 255 }),
+  lastUsedAt: timestamp(),
   createdAt: timestamp().notNull().defaultNow(),
   updatedAt: timestamp()
     .notNull()

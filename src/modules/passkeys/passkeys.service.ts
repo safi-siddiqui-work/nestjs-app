@@ -50,16 +50,50 @@ export class PasskeysService {
     };
   }
 
+  // async generateRegisterOptions(
+  //   body?: ApiResponseBodyType,
+  // ): Promise<ApiResponseBodyType> {
+  //   const { webauthnUserId, extraUserEmail, userId } = body?.passkey ?? {};
+
+  private async getPasskeyCredentials(
+    body?: ApiResponseBodyType,
+  ): Promise<{ id: string; transports: string[] }[]> {
+    const { userId } = body?.passkey ?? {};
+
+    if (!userId) {
+      throw new BadRequestException('userId is required.');
+    }
+
+    const passkeys = await this?.db?.query?.passkeysTable?.findMany({
+      where: {
+        userId,
+      },
+      columns: {
+        credentialId: true,
+        transports: true,
+      },
+    });
+
+    const result = passkeys?.map((passkey) => ({
+      id: passkey?.credentialId ?? '',
+      transports: JSON.parse(passkey?.transports ?? '[]'),
+    }));
+
+    return result;
+  }
+
   async generateRegisterOptions(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { webauthnUserId, extraUserEmail } = body?.passkey ?? {};
+    const { webauthnUserId, extraUserEmail, userId } = body?.passkey ?? {};
 
-    if (!webauthnUserId || !extraUserEmail) {
+    if (!webauthnUserId || !extraUserEmail || !userId) {
       throw new BadRequestException(
-        'webauthnUserId, extraUserEmail is required.',
+        'webauthnUserId, extraUserEmail, userId is required.',
       );
     }
+
+    const excludeCredentials = await this?.getPasskeyCredentials(body);
 
     const extraPublicKeyCredentialCreationOptions =
       await generateRegistrationOptions({
@@ -73,10 +107,11 @@ export class PasskeysService {
           residentKey: 'required',
           userVerification: 'required',
         },
-        // excludeCredentials: authenticators.map((authenticator) => ({
-        //   id: authenticator.credentialId,
-        //   transports: authenticator.transports,
-        // })),
+        excludeCredentials,
+        // excludeCredentials: passkeys?.map((passkey) => ({
+        //   id: passkey?.credentialId ?? '',
+        //   transports: JSON.parse(passkey?.transports ?? '[]'),
+        // })), // Not to register existing credential again
       });
 
     return {
@@ -174,15 +209,14 @@ export class PasskeysService {
   async generateAuthenticateOptions(
     body?: ApiResponseBodyType,
   ): Promise<ApiResponseBodyType> {
-    const { extraUserEmail } = body?.passkey ?? {};
+    // const { userId } = body?.passkey ?? {};
 
-    // if (!email) {
-    //   throw new BadRequestException('email is required.');
-    // }
+    const allowCredentials = await this?.getPasskeyCredentials(body);
 
     const extraPublicKeyCredentialRequestOptionsJSON =
       await generateAuthenticationOptions({
         rpID: this.relyingPartyID,
+        allowCredentials, // retrieve only user registered credentials
         // allowCredentials: authenticators.map((authenticator) => ({
         //   id: authenticator.credentialId,
         //   transports: authenticator.transports,
@@ -250,11 +284,8 @@ export class PasskeysService {
         publicKey: this?.utilService?.decodeUnit8Array(
           passkey?.credentialPublicKey,
         ),
-        // publicKey: new Uint8Array(authenticator.credentialPublicKey),
         counter: passkey?.counter ?? 0,
-        // counter: Number(authenticator.counter),
         transports: JSON.parse(passkey?.transports) as string[],
-        // transports: authenticator.transports,
       },
       requireUserVerification: true,
     });
@@ -268,6 +299,7 @@ export class PasskeysService {
       ?.set({
         counter: verification?.authenticationInfo?.newCounter,
         isBackedUp: verification?.authenticationInfo?.credentialBackedUp,
+        lastUsedAt: new Date(),
       })
       ?.where(eq(passkeysTable?.id, passkey?.id));
 
